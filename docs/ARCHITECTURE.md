@@ -21,25 +21,30 @@ flowchart LR
         K["Aftermarket Kits (AUD)\n(data/kits/)"]
         M["Driving Mode Targets\n(data/modes/)"]
         R["Road & Impulse Profiles\n(data/road-profiles/)"]
+        BD["Vehicle Drawings\n(data/bodies/)"]
     end
 
     subgraph Engine["Physics Engine (src/physics/ — Pure SI Logic)"]
         S["Static & Modal Solver\nWheel/Ride Rate, Hz, Sag, Olley"]
         B["Bump-Stop & Packer Model\nFree Travel, C2 MCU Curve, Effective Zeta"]
         D["2-DOF Time-Domain Solver\nRK4 Pitch & Heave + Tyre Series Coupling"]
+        F["Rig Sweep, Frequency Response\n& Run Analysis"]
         E["Mode Evaluator\nTarget Band Scoring & Diagnostics"]
     end
 
     subgraph UI["Presentation Layer (Vite + React + TS + Tailwind)"]
         C["Controls & Sliders\nMetric Units (N/mm, kgf/mm, mm, kg)"]
-        V["Visualisations\n60fps Canvas Car Sim & 2.0s SVG Chart"]
-        SC["Kit Scanner\nFilter (AUD, EDC) & One-Click Load"]
+        V["Visualisations\nTo-Scale Car, Strut Cutaways & Instruments"]
+        SC["Kit Bench\nFilter, Simulate & Fit"]
+        RL["Run Log\nLocal Storage & CSV"]
     end
 
     S0 -. "validates" .-> P
     S0 -. "validates" .-> K
     S0 -. "validates" .-> M
     S0 -. "validates" .-> R
+    S0 -. "validates" .-> BD
+    BD --> V
     P --> Engine
     R --> D
     M --> E
@@ -48,6 +53,7 @@ flowchart LR
     SC -- "One-click load" --> C
     Engine --> V
     Engine --> C
+    Engine --> RL
 ```
 
 ### Separation Rules
@@ -92,6 +98,10 @@ Implemented in `data/modes/driving-modes.json` for `fast-road`, `track`, and `ta
 
 Implemented in `data/road-profiles/` (`great-ocean-road.json`, `circuit-kerbs.json`, `tarmac-rally.json`, and `optimumg-impulse.json`). Profiles are defined as superimposed analytic elevation features (`haversine-bump`, `haversine-dip`, `sine-wave`, `kerb-ripple`) in `m` / `mm` so the RK4 solver evaluates smooth exact elevation and road velocity at any timestep.
 
+### 2.5 Vehicle Body Schema (`data/schemas/vehicle-body.schema.json`)
+
+Implemented in `data/bodies/<platform-id>.json`. Each file holds a side view as SVG path data in millimetres, with the rear axle at `x = 0`, the ground at `y = 0`, up negative and the car facing right. Layers are tagged by role (glass, seam, lamp and so on), and the drawing code decides how each role is painted. Files also carry overall length and height, overhangs, wheel design, factory paints and photo credits. Every platform must have a body file; the app refuses to start without one. The physics engine never reads these files.
+
 ---
 
 ## 3. Physics Engine Modules (`src/physics/`)
@@ -101,7 +111,16 @@ All internal calculations run in SI units (`kg`, `m`, `N/m`, `s`, `rad/s`) and c
 1. **Static & Modal Calculator (`staticModal.ts`, Phase 1):** Corner sprung masses, wheel rates ($K_w = K_s \cdot \text{MR}_{\text{spring}}^2$), tyre-compensated ride rates ($K_r$), undamped/damped ride frequencies ($f_f, f_r$), static sag (`mm`), frequency ratio ($f_r/f_f$), and Maurice Olley flat-ride pitch-sync speed (`km/h`).
 2. **Non-Linear Bump-Stop & Packer Module (`bumpStop.ts`, Phase 2):** Free shock/wheel travel from damper stroke, lowering drop (`isFullBodyCoilover` aware), bump-stop length, and packer thickness; $C^2$-smooth compressible MCU hyperfoam force/stiffness curve; series tyre-bounded $K_{\text{eff}}$ and instantaneous $\zeta_{\text{eff}}$ collapse detection.
 3. **2-DOF Pitch-and-Heave Solver (`solver2dof.ts` + `impulse.ts`, Phase 2):** Fixed-step RK4 (`dt = 2 ms`) coupled heave+pitch solver with 4-iteration Newton-Raphson series tyre force balance. Drives both the 60 fps animated side-profile car visual and the 2.0-second OptimumG impulse phase-convergence chart identically.
-4. **Mode Evaluator (`modeEvaluator.ts`, Phase 3):** Compares static and dynamic metrics against `driving-modes.json` target bands and outputs structured pass/caution/warning diagnostics.
+4. **Mode Evaluator (`modeEvaluator.ts`, Phase 3):** Compares static and dynamic metrics against `driving-modes.json` target bands and outputs structured pass/caution/warning diagnostics. `advise` proposes one change for a missed target and checks it against the same target before offering it.
+5. **Two-Post Rig (`rig.ts`):** Logarithmic heave or pitch sweep fed to the same solver through the shared `Excitation` type.
+6. **Frequency Response (`frequency.ts`):** Linear body gain per axle, solved directly from the half-car equations with the bump stops clear.
+7. **Run Analysis (`analysis.ts`):** Travel used, time on the stop, tyre load, damper velocity histogram, body acceleration and pitch range for one run.
+
+### Presentation and state
+
+- `src/state/bench.ts` runs tests and keeps the bench and run log in local storage, validated with Zod on load. An unreadable bench resets to stock; an unreadable run is dropped on its own.
+- `src/lib/playback.ts` is one clock outside React that drives the scene, both strut cutaways and the data log.
+- `src/draw/` holds the canvas drawing for cars and struts.
 
 ---
 

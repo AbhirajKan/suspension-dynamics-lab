@@ -251,6 +251,84 @@ export const drivingModesSchema = z
   })
   .strict()
 
+const hex = z.string().regex(/^#[0-9a-f]{6}$/)
+const svgPath = z.string().regex(/^M[-0-9 MLCZ]+$/)
+
+export const bodySchema = z
+  .object({
+    $schema: z.string().optional(),
+    schemaVersion,
+    platformId: id,
+    lengthMm: positiveNumber,
+    heightMm: positiveNumber,
+    frontOverhangMm: positiveNumber,
+    rearOverhangMm: positiveNumber,
+    credits: z
+      .array(
+        z
+          .object({
+            author: nonEmptyString,
+            licence: nonEmptyString,
+            licenceUrl: z.url(),
+            photoUrl: z.url(),
+          })
+          .strict(),
+      )
+      .min(1),
+    roofFinish: z.enum(['paint', 'carbon']),
+    wheel: z
+      .object({
+        design: z.enum(['v-pair', 'twin-five']),
+        pairs: z.number().int().min(3).max(12),
+        finish: hex,
+        face: hex,
+        caliper: hex,
+        discFrontMm: positiveNumber,
+        discRearMm: positiveNumber,
+      })
+      .strict(),
+    paints: z.array(z.object({ name: nonEmptyString, hex }).strict()).min(1),
+    outline: svgPath,
+    layers: z.array(
+      z
+        .object({
+          role: z.enum([
+            'roof',
+            'glassBand',
+            'glass',
+            'black',
+            'chrome',
+            'seam',
+            'crease',
+            'light',
+            'flare',
+            'shade',
+            'sill',
+            'trim',
+            'grille',
+            'reflector',
+            'lampRear',
+            'lampGlow',
+            'lampFront',
+            'lampGlow2',
+            'lampClear',
+            'marker',
+            'fog',
+            'handle',
+            'handleSlot',
+            'badge',
+            'mirror',
+            'mirrorShade',
+            'spoiler',
+            'spoilerShade',
+          ]),
+          d: svgPath,
+        })
+        .strict(),
+    ),
+  })
+  .strict()
+
 export const roadProfileSchema = roadSchema
 export const drivingModeSchema = modeSchema
 
@@ -260,3 +338,4 @@ export type KitCatalogue = z.infer<typeof kitCatalogueSchema>
 export type Road = z.infer<typeof roadSchema>
 export type Mode = z.infer<typeof modeSchema>
 export type DrivingModes = z.infer<typeof drivingModesSchema>
+export type Body = z.infer<typeof bodySchema>

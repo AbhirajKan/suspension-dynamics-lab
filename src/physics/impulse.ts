@@ -7,6 +7,8 @@ export type Point = { t: number; front: number; rear: number }
 export type Response = {
   points: Point[]
   delay: number
+  /** When each axle reaches the bump (s). */
+  arrival: { front: number; rear: number }
   frontPeak: Point
   rearPeak: Point
   convergence: number | null
@@ -117,6 +119,7 @@ export function impulse(s: Setup, road: Road, speedKmh: number): Response {
   return {
     points,
     delay,
+    arrival: { front: frontArrival, rear: rearArrival },
     frontPeak,
     rearPeak,
     convergence: findConvergence(points, rearArrival),

@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suspension-dynamics-lab.local/schemas/vehicle-body.schema.json",
+  "title": "Vehicle side elevation",
+  "description": "Right-facing side view of one platform at static OEM ride height. Paths are SVG path data in millimetres: x = 0 at the rear axle, y = 0 at the ground, y negative upwards. Drawing data only; nothing here feeds the physics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "platformId",
+    "lengthMm",
+    "heightMm",
+    "frontOverhangMm",
+    "rearOverhangMm",
+    "roofFinish",
+    "wheel",
+    "paints",
+    "outline",
+    "layers",
+    "credits"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "platformId": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "lengthMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "heightMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "frontOverhangMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "rearOverhangMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "roofFinish": {
+      "enum": [
+        "paint",
+        "carbon"
+      ]
+    },
+    "wheel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "design",
+        "pairs",
+        "finish",
+        "face",
+        "caliper",
+        "discFrontMm",
+        "discRearMm"
+      ],
+      "properties": {
+        "design": {
+          "enum": [
+            "v-pair",
+            "twin-five"
+          ]
+        },
+        "pairs": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 12
+        },
+        "finish": {
+          "$ref": "#/$defs/hex"
+        },
+        "face": {
+          "$ref": "#/$defs/hex"
+        },
+        "caliper": {
+          "$ref": "#/$defs/hex"
+        },
+        "discFrontMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "discRearMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "paints": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "hex"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hex": {
+            "$ref": "#/$defs/hex"
+          }
+        }
+      }
+    },
+    "outline": {
+      "$ref": "#/$defs/path"
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "d"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "roof",
+              "glassBand",
+              "glass",
+              "black",
+              "chrome",
+              "seam",
+              "crease",
+              "light",
+              "flare",
+              "shade",
+              "sill",
+              "trim",
+              "grille",
+              "reflector",
+              "lampRear",
+              "lampGlow",
+              "lampFront",
+              "lampGlow2",
+              "lampClear",
+              "marker",
+              "fog",
+              "handle",
+              "handleSlot",
+              "badge",
+              "mirror",
+              "mirrorShade",
+              "spoiler",
+              "spoilerShade"
+            ]
+          },
+          "d": {
+            "$ref": "#/$defs/path"
+          }
+        }
+      }
+    },
+    "credits": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Photographs the outline was traced from, credited as their licences require.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "author",
+          "licence",
+          "licenceUrl",
+          "photoUrl"
+        ],
+        "properties": {
+          "author": {
+            "type": "string",
+            "minLength": 1
+          },
+          "licence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "licenceUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "photoUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hex": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^M[-0-9 MLCZ]+$"
+    }
+  }
+}

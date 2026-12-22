@@ -6,11 +6,18 @@ Instead of hard-coding one car's geometry into a calculator, the app separates *
 
 ## Run locally
 
-Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev`, then open the local URL shown by Vite. Use `npm test` for the seven reference cases and `npm run build` for strict TypeScript checks and the static bundle in `dist/`.
+Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev`, then open the local URL shown by Vite. Use `npm test` for the physics and state tests and `npm run build` for strict TypeScript checks and the static bundle in `dist/`.
 
-Start in **Simulator** to tune the selected car or open **Kit scanner** to load a catalogue entry. Changing driving mode re-evaluates the setup on the current road at the current speed. **Apply mode baseline** changes springs, damping, MCU presets and packers. Refreshing the page clears your changes.
+## Using the bench
 
-The animation exaggerates vertical motion for visibility. The chart always uses the standard impulse at your selected speed. These results describe the specified half-car model and are estimates.
+- **Bench:** Pick a car, change the setup sheet, and watch both corners, the car and the data log respond. Each car keeps its own setup. Space plays and pauses, and dragging across the data log scrubs the car.
+- **Tests:** Three road loops, plus heave and pitch sweeps from 0.5 to 10 Hz on a two-post rig. The rig view also works with the roads.
+- **Compare with:** Every instrument shows a reference setup behind the live one. It starts as OEM. Pin the current setup, or choose a kit or a logged run.
+- **Targets:** Pick a driving mode to mark the setup against it. Each miss offers one change that would fix it. Changing mode never changes the setup; **Load the baseline** does.
+- **Kits:** Every catalogue kit is run on the current test and marked against the current targets. A kit is fitted to stock parts and keeps your mass, weight split and tyre changes.
+- **Run log:** Keeps up to 100 named runs with their results. Load, compare or export them as CSV.
+
+The current setup and the run log are saved in the browser's local storage only. Movement is drawn at three times scale unless **True movement** is selected; the strut cutaways are always at true scale. Results describe the half-car model in [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md) and are estimates.
 
 ## Public preview
 
@@ -45,10 +52,11 @@ Keep the ngrok process running while the preview is in use. Rebuild after changi
 ## Core Capabilities
 
 - **Published Vehicle Dynamics Calculations:** Wheel rate, series tyre-compensated ride rate, undamped ride frequency (Hz), Maurice Olley flat-ride pitch-sync speed (km/h), and static sag (mm), grounded in Milliken & Milliken, Gillespie, and OptimumG methodology.
-- **Interactive Tuning Controls:** Sliders for spring rates (`N/mm` and `kgf/mm`), rear spring layout (divorced vs. true coilover), damping ratio (`zeta`), tyre vertical rate, vehicle mass/weight split, bump-stop length, hyperelastic MCU stiffness, lowering drop, and packer thickness.
-- **2-DOF Pitch-and-Heave Simulation:** Real-time animated car visual driving over selectable road profiles with live bump-stop contact indicators and effective damping-ratio collapse warnings.
+- **Setup Sheet:** Typed values, steppers and sliders for spring rates (`N/mm` and `kgf/mm`), rear spring layout (divorced vs. true coilover), damping ratio (`zeta`), tyre vertical rate, vehicle mass/weight split, bump-stop length, hyperelastic MCU stiffness, lowering drop, and packer thickness.
+- **2-DOF Pitch-and-Heave Simulation:** Each car drawn to scale from its published dimensions, on the road or a two-post rig, with an X-ray view, live strut cutaways, bump-stop contact lamps and effective damping-ratio collapse.
+- **Instruments:** Data log, wheel travel and corner load, damper velocity histograms, and body frequency response.
 - **Impulse Bump Phase-Convergence Chart:** OptimumG-style 2.0-second response chart comparing front vs. rear heave convergence.
-- **Aftermarket Kit Scanner:** Filterable coilover and HAS (Height-Adjustable Spring) catalogue per platform — tracking EDC retention, reversibility, included bump stops, and AUD pricing — with one-click loading into the simulator.
+- **Kit Bench:** Filterable, sortable coilover and HAS (Height-Adjustable Spring) catalogue per platform — tracking EDC retention, reversibility, included bump stops, and AUD pricing — with each kit's simulated result.
 - **Metric Units Throughout:** `kg`, `mm`, `N/mm`, `kgf/mm`, `Hz`, and `km/h`.
 
 ---
@@ -66,11 +74,26 @@ suspension-dynamics-lab/
 ├── data/
 │   ├── schemas/                       # JSON Schema Draft 2020-12 contracts for all data files
 │   ├── platforms/                     # Vehicle platform specs (zn6-zc6.json, g87-m2.json)
+│   ├── bodies/                        # Side-view drawings, wheels, paints and photo credits
 │   ├── kits/                          # Platform-scoped AUD aftermarket catalogues
 │   ├── modes/                         # Driving-mode evaluation targets (driving-modes.json)
 │   └── road-profiles/                 # Deterministic road surfaces & OptimumG impulse profile
 └── src/                               # React interface, typed data loaders and physics engine
 ```
+
+---
+
+## Vehicle Drawings
+
+The side views in `data/bodies/` were traced from these photographs and scaled to published dimensions. The traced files may count as adaptations, so reuse them under the photographs' own licences.
+
+| Car | Photograph | Licence |
+| :--- | :--- | :--- |
+| BMW M2 (G87) | [Tokumeigakarinoaoshima](https://commons.wikimedia.org/wiki/File:The_rightside_of_BMW_M2_(G87)_with_M_Performance_Parts.jpg), aftermarket parts left out | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Toyota 86 / Subaru BRZ | [Shadman Samee](https://commons.wikimedia.org/wiki/File:Highway_in_the_sky_%27Blurple%27_Toyota_GT86,_Bangladesh._(34017511565).jpg) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Toyota 86 / Subaru BRZ (bumpers) | [Norbert Aepli](https://commons.wikimedia.org/wiki/File:2013-03-05_Geneva_Motor_Show_8300.JPG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+
+The length, height and wheelbase are published figures. The 86's split between front and rear overhang is estimated from the photographs; only the sum is known.
 
 ---
 

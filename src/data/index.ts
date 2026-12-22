@@ -1,8 +1,10 @@
 import {
+  bodySchema,
   drivingModesSchema,
   kitCatalogueSchema,
   platformSchema,
   roadSchema,
+  type Body,
   type Kit,
   type KitCatalogue,
   type Mode,
@@ -27,6 +29,11 @@ const modeModules = import.meta.glob('../../data/modes/*.json', {
   import: 'default',
 })
 
+const bodyModules = import.meta.glob('../../data/bodies/*.json', {
+  eager: true,
+  import: 'default',
+})
+
 export const platforms: Platform[] = Object.values(platformModules).map((module) =>
   platformSchema.parse(module),
 )
@@ -39,6 +46,13 @@ export const roads: Road[] = Object.values(roadModules).map((module) => roadSche
 
 const kitCatalogues: KitCatalogue[] = Object.values(kitModules).map((module) =>
   kitCatalogueSchema.parse(module),
+)
+
+const bodies = new Map<string, Body>(
+  Object.values(bodyModules).map((module) => {
+    const body = bodySchema.parse(module)
+    return [body.platformId, body] as const
+  }),
 )
 
 function assertUniqueIds(items: Array<{ id: string }>, label: string): void {
@@ -60,6 +74,9 @@ const roadIds = new Set(roads.map((road) => road.id))
 const modeIds = new Set(modes.map((mode) => mode.id))
 
 for (const platform of platforms) {
+  if (!bodies.has(platform.id)) {
+    throw new Error(`Platform ${platform.id} has no side elevation in data/bodies`)
+  }
   const layoutIds = new Set<string>()
   let defaultLayoutCount = 0
 
@@ -115,4 +132,8 @@ export function kitsFor(platformId: string): Kit[] {
   return kitCatalogues
     .filter((catalogue) => catalogue.platformId === platformId)
     .flatMap((catalogue) => catalogue.kits)
+}
+
+export function bodyFor(platformId: string): Body {
+  return bodies.get(platformId)!
 }

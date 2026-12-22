@@ -87,3 +87,29 @@ export function loadKit(p: Platform, s: Setup, k: Kit): Setup {
     rear: axle('Rear', next.rear),
   }
 }
+
+/** "BMW M Performance" + "M Performance HAS Kit" reads as one name, not a stutter. */
+export function kitTitle({ brand, kitName }: Pick<Kit, 'brand' | 'kitName'>): string {
+  const words = brand.split(' ')
+  for (let i = 0; i < words.length; i += 1) {
+    const tail = words.slice(i).join(' ')
+    if (kitName.startsWith(`${tail} `)) return [...words.slice(0, i), kitName].join(' ')
+  }
+  return `${brand} ${kitName}`
+}
+
+/** Fits a kit to a stock car, keeping changes to the car itself (mass, balance and tyres). */
+export function fitKit(p: Platform, s: Setup, k: Kit): Setup {
+  const stock = defaults(p)
+  return loadKit(
+    p,
+    {
+      ...stock,
+      massKg: s.massKg,
+      frontPct: s.frontPct,
+      front: { ...stock.front, tyre: s.front.tyre },
+      rear: { ...stock.rear, tyre: s.rear.tyre },
+    },
+    k,
+  )
+}

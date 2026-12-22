@@ -11,3 +11,11 @@ Resumed existing STANDARD / fast run for Phases 1-3. classify found zero existin
 ## 2026-12-22 — Public simulator preview
 
 Serve the production bundle in `dist/` at https://sim.ngrok.app through the local ngrok agent. The tunnel is independent of the development server. The README includes the restart command.
+
+## 2026-12-22 — Test-bench redesign and to-scale cars
+
+- Draw each car from its own data file (`data/bodies/`), traced from openly licensed photographs and scaled to published dimensions. A generic silhouette could not tell the two cars apart.
+- Replace the dashboard with a bench layout: car between its two strut cutaways, setup sheet, instruments, targets. The old components were removed.
+- Add a two-post sweep, frequency response, damper histogram, reference comparison, run log and one-step fixes for missed targets.
+- Fit kits to stock parts, keeping mass, weight split and tyre changes, so the result listed for a kit is the result on the bench.
+- Save the bench and run log in local storage. There is still no server.

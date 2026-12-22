@@ -183,6 +183,20 @@ At time $t$ and longitudinal speed $v$:
   - Phase-convergence time (first post-delay crossing where front and rear move in phase)
   - Settling time to `±5%` of peak impulse amplitude
 
+### 5.4 Looped Roads
+
+Road loops run the same road for 4 s before recording starts, so a lap ends in the state it began and repeats without a step.
+
+### 5.5 Two-Post Sweep (`src/physics/rig.ts`)
+
+A 24 s logarithmic sine sweep from 0.5 to 10 Hz: $f(t) = f_0 (f_1/f_0)^{t/T}$. Amplitude is constant up to 1.5 Hz, then falls with $1/f$ to hold peak post velocity constant. The first and last 0.5 s are faded. Heave moves both posts together; pitch moves them in opposition.
+
+### 5.6 Frequency Response (`src/physics/frequency.ts`)
+
+Steady-state body movement over each axle per unit of post movement, from the linear half-car equations with the bump stops clear. Tests compare it with the time-domain solver.
+
+**Limits:** Wheels are massless in the time-domain model, so there is no wheel hop (typically 10 to 15 Hz) and tyre load at high shaft speeds is approximate. Tyre load can reach zero in the results, but the model does not let the wheel leave the road. Dampers use one linear rate for bump and rebound.
+
 ---
 
 ## 6. Golden Reference Unit-Test Fixtures (Phase 1 Verification)
