@@ -1,0 +1,51 @@
+{
+  "$schema": "../schemas/road-profile.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "tarmac-rally",
+  "name": "Tarmac Rally (Crest & Compression Dip)",
+  "category": "road-loop",
+  "description": "Broken mountain tarmac combining a rapid unloading crest, a heavy compression g-out dip that tests bump-stop stroke and zeta collapse, and rough patchwork asphalt.",
+  "defaultSpeedKmh": 110,
+  "speedRangeKmh": { "min": 60, "max": 160 },
+  "loopable": true,
+  "lengthM": 180,
+  "features": [
+    {
+      "label": "Broken asphalt chatter",
+      "type": "sine-wave",
+      "startM": 10,
+      "lengthM": 22,
+      "amplitudeMm": 18,
+      "cycles": 5
+    },
+    {
+      "label": "Unloading brow / crest",
+      "type": "haversine-bump",
+      "startM": 46,
+      "lengthM": 12,
+      "amplitudeMm": 55
+    },
+    {
+      "label": "Deep compression dip (g-out)",
+      "type": "haversine-dip",
+      "startM": 64,
+      "lengthM": 14,
+      "amplitudeMm": -65
+    },
+    {
+      "label": "Sharp drainage culvert bump",
+      "type": "haversine-bump",
+      "startM": 102,
+      "lengthM": 2.2,
+      "amplitudeMm": 48
+    },
+    {
+      "label": "Coarse tarmac washboard",
+      "type": "sine-wave",
+      "startM": 128,
+      "lengthM": 28,
+      "amplitudeMm": 26,
+      "cycles": 4
+    }
+  ]
+}

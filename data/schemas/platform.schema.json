@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suspension-dynamics-lab/schemas/platform.schema.json",
+  "title": "Vehicle Platform Specification",
+  "description": "Decoupled metric physical constants, suspension geometry options, OEM defaults, and UI slider guardrails for a vehicle chassis.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "make",
+    "model",
+    "chassisCode",
+    "displayName",
+    "years",
+    "drivetrain",
+    "massAndDimensions",
+    "frontSuspension",
+    "rearSuspensionLayouts",
+    "dampers",
+    "tyres",
+    "sliderBounds"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "const": "1.0.0" },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "make": { "type": "string", "minLength": 1 },
+    "model": { "type": "string", "minLength": 1 },
+    "chassisCode": { "type": "string", "minLength": 1 },
+    "displayName": { "type": "string", "minLength": 1 },
+    "years": { "type": "string", "minLength": 4 },
+    "drivetrain": { "type": "string", "enum": ["RWD", "FWD", "AWD"] },
+    "notes": { "type": "string" },
+    "massAndDimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kerbMassKg",
+        "frontWeightPercent",
+        "wheelbaseMm",
+        "unsprungMassFrontKg",
+        "unsprungMassRearKg",
+        "pitchInertiaFactor"
+      ],
+      "properties": {
+        "kerbMassKg": { "type": "number", "exclusiveMinimum": 0 },
+        "frontWeightPercent": { "type": "number", "minimum": 20, "maximum": 80 },
+        "wheelbaseMm": { "type": "number", "exclusiveMinimum": 0 },
+        "unsprungMassFrontKg": { "type": "number", "exclusiveMinimum": 0 },
+        "unsprungMassRearKg": { "type": "number", "exclusiveMinimum": 0 },
+        "pitchInertiaFactor": {
+          "type": "number",
+          "description": "Maurice Olley dynamic index D = k_y^2 / (a * b), typically 0.85 to 1.05 for road cars.",
+          "minimum": 0.5,
+          "maximum": 1.5
+        }
+      }
+    },
+    "frontSuspension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "architecture",
+        "springMotionRatio",
+        "damperMotionRatio",
+        "stockShockBumpTravelMm",
+        "oemSpringRateNmm",
+        "oemBumpStopLengthMm",
+        "oemPackerMm",
+        "oemMcuPresetId"
+      ],
+      "properties": {
+        "architecture": { "type": "string" },
+        "springMotionRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1.5 },
+        "damperMotionRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1.5 },
+        "stockShockBumpTravelMm": {
+          "type": "number",
+          "description": "Total available damper shaft compression travel from stock static ride height to mechanical hard stop (mm).",
+          "exclusiveMinimum": 0
+        },
+        "oemSpringRateNmm": { "type": "number", "exclusiveMinimum": 0 },
+        "oemBumpStopLengthMm": { "type": "number", "minimum": 0 },
+        "oemPackerMm": { "type": "number", "minimum": 0 },
+        "oemMcuPresetId": { "type": "string", "enum": ["soft-street", "oem-medium", "firm-track"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "rearSuspensionLayouts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "architecture",
+          "springMotionRatio",
+          "damperMotionRatio",
+          "stockShockBumpTravelMm",
+          "oemSpringRateNmm",
+          "oemBumpStopLengthMm",
+          "oemPackerMm",
+          "oemMcuPresetId",
+          "isDefault"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "label": { "type": "string", "minLength": 1 },
+          "architecture": { "type": "string" },
+          "springMotionRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1.5 },
+          "damperMotionRatio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1.5 },
+          "stockShockBumpTravelMm": { "type": "number", "exclusiveMinimum": 0 },
+          "oemSpringRateNmm": { "type": "number", "exclusiveMinimum": 0 },
+          "oemBumpStopLengthMm": { "type": "number", "minimum": 0 },
+          "oemPackerMm": { "type": "number", "minimum": 0 },
+          "oemMcuPresetId": { "type": "string", "enum": ["soft-street", "oem-medium", "firm-track"] },
+          "isDefault": { "type": "boolean" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "dampers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hasAdaptiveDampers",
+        "defaultZetaFront",
+        "defaultZetaRear",
+        "defaultLoweringDropFrontMm",
+        "defaultLoweringDropRearMm",
+        "defaultIsFullBodyCoilover"
+      ],
+      "properties": {
+        "hasAdaptiveDampers": { "type": "boolean" },
+        "adaptiveSystemName": { "type": ["string", "null"] },
+        "defaultZetaFront": { "type": "number", "minimum": 0.1, "maximum": 1.2 },
+        "defaultZetaRear": { "type": "number", "minimum": 0.1, "maximum": 1.2 },
+        "defaultLoweringDropFrontMm": { "type": "number", "minimum": 0, "maximum": 60 },
+        "defaultLoweringDropRearMm": { "type": "number", "minimum": 0, "maximum": 60 },
+        "defaultIsFullBodyCoilover": { "type": "boolean" }
+      }
+    },
+    "tyres": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "referenceTyreSizeFront",
+        "referenceTyreSizeRear",
+        "defaultTyreRateFrontNmm",
+        "defaultTyreRateRearNmm",
+        "referencePressureKpa"
+      ],
+      "properties": {
+        "referenceTyreSizeFront": { "type": "string" },
+        "referenceTyreSizeRear": { "type": "string" },
+        "defaultTyreRateFrontNmm": { "type": "number", "exclusiveMinimum": 0 },
+        "defaultTyreRateRearNmm": { "type": "number", "exclusiveMinimum": 0 },
+        "referencePressureKpa": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "sliderBounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "massKg",
+        "frontWeightPercent",
+        "springRateFrontNmm",
+        "springRateRearNmm",
+        "tyreRateNmm",
+        "zeta",
+        "bumpStopLengthMm",
+        "packerMm",
+        "loweringDropMm",
+        "mcuStiffnessNmm"
+      ],
+      "properties": {
+        "massKg": { "$ref": "#/$defs/range" },
+        "frontWeightPercent": { "$ref": "#/$defs/range" },
+        "springRateFrontNmm": { "$ref": "#/$defs/range" },
+        "springRateRearNmm": { "$ref": "#/$defs/range" },
+        "tyreRateNmm": { "$ref": "#/$defs/range" },
+        "zeta": { "$ref": "#/$defs/range" },
+        "bumpStopLengthMm": { "$ref": "#/$defs/range" },
+        "packerMm": { "$ref": "#/$defs/range" },
+        "loweringDropMm": { "$ref": "#/$defs/range" },
+        "mcuStiffnessNmm": { "$ref": "#/$defs/range" }
+      }
+    }
+  },
+  "$defs": {
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "step"],
+      "properties": {
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

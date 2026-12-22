@@ -1,8 +1,13 @@
-# Architecture Blueprint (Foundation)
+# Architecture Blueprint
 
-This document is a high-level, non-code blueprint describing how **Suspension Dynamics Lab** separates **vehicle platform data**, **driving-mode targets**, **road profiles**, and the **vehicle dynamics physics engine**.
+This document defines how **Suspension Dynamics Lab** strictly separates **vehicle platform data**, **aftermarket kit catalogues**, **driving-mode targets**, **road profiles**, and the **vehicle dynamics physics engine**.
 
-Keeping these layers strictly decoupled allows us to start with two platforms (`zn6-zc6` and `g87-m2`) and add future cars, aftermarket kits, or road profiles by editing data files — without touching physics formulas or rewriting UI screens.
+Keeping these layers decoupled allows us to start with two verified platforms (`zn6-zc6` and `g87-m2`) and add future cars, Australian aftermarket kits, or road profiles solely through validated JSON data files — without modifying physics formulas or rewriting UI components.
+
+See also:
+- [docs/PHYSICS_SPEC.md](./PHYSICS_SPEC.md) — Complete SI/metric equations, MCU hyperfoam math, 2-DOF RK4 solver, and golden unit-test fixtures.
+- [docs/IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) — Agreed frontend tech stack, `src/` layout, and phased milestones mapped to GitHub Issues `#1`–`#19`.
+- [docs/USER_STORIES.md](./USER_STORIES.md) — Phased epics, user stories, and acceptance criteria.
 
 ---
 
@@ -11,25 +16,30 @@ Keeping these layers strictly decoupled allows us to start with two platforms (`
 ```mermaid
 flowchart LR
     subgraph Data["Data Layer (data/)"]
-        P["Platform Schemas\n(zn6-zc6, g87-m2)"]
-        K["Aftermarket Kit Catalogues\n(per platform)"]
-        M["Driving Mode Targets\n(fast-road, track, tarmac-rally)"]
-        R["Road & Impulse Profiles\n(e.g., Great Ocean Road)"]
+        S0["JSON Schemas\n(data/schemas/)"]
+        P["Platform Specs\n(data/platforms/)"]
+        K["Aftermarket Kits (AUD)\n(data/kits/)"]
+        M["Driving Mode Targets\n(data/modes/)"]
+        R["Road & Impulse Profiles\n(data/road-profiles/)"]
     end
 
-    subgraph Engine["Physics Engine (Pure Logic)"]
+    subgraph Engine["Physics Engine (src/physics/ — Pure SI Logic)"]
         S["Static & Modal Solver\nWheel/Ride Rate, Hz, Sag, Olley"]
-        B["Bump-Stop & Packer Model\nFree Travel, MCU Curve, Effective Zeta"]
-        D["2-DOF Time-Domain Solver\nCoupled Pitch & Heave + 2.0s Impulse"]
-        E["Mode Evaluator\nTarget Band Scoring & Warnings"]
+        B["Bump-Stop & Packer Model\nFree Travel, C2 MCU Curve, Effective Zeta"]
+        D["2-DOF Time-Domain Solver\nRK4 Pitch & Heave + Tyre Series Coupling"]
+        E["Mode Evaluator\nTarget Band Scoring & Diagnostics"]
     end
 
-    subgraph UI["Presentation Layer (Future Web UI)"]
+    subgraph UI["Presentation Layer (Vite + React + TS + Tailwind)"]
         C["Controls & Sliders\nMetric Units (N/mm, kgf/mm, mm, kg)"]
-        V["Visualisations\n2-DOF Car Sim & Impulse Chart"]
-        SC["Kit Scanner\nFilter & One-Click Load"]
+        V["Visualisations\n60fps Canvas Car Sim & 2.0s SVG Chart"]
+        SC["Kit Scanner\nFilter (AUD, EDC) & One-Click Load"]
     end
 
+    S0 -. "validates" .-> P
+    S0 -. "validates" .-> K
+    S0 -. "validates" .-> M
+    S0 -. "validates" .-> R
     P --> Engine
     R --> D
     M --> E
@@ -41,79 +51,65 @@ flowchart LR
 ```
 
 ### Separation Rules
-1. **The Physics Engine never knows which car it is simulating.** It receives a normalised parameter snapshot (mass, weight split, wheelbase, motion ratios, spring rates, tyre rates, damping ratios, bump-stop/packer geometry) and returns metric outputs.
-2. **Platform data files never contain calculation logic.** They describe physical chassis constants, valid geometry options, slider bounds, and OEM defaults.
-3. **Driving mode configs define goals, not car specs.** Target frequency bands, minimum bump-stop travel margins, and flat-ride priorities live in mode configs so any car can be evaluated against `fast-road`, `track`, or `tarmac-rally`.
-4. **Aftermarket kits map cleanly onto platform parameters.** A kit entry overrides only the tunable fields it supplies (spring rates, rear layout, bump-stop specs) so one-click loading works identically across every platform.
+1. **The Physics Engine never knows which car it is simulating.** It receives a normalised parameter snapshot (mass, weight split, wheelbase, separate spring & damper motion ratios, spring rates, tyre rates, damping ratios, bump-stop/packer/drop geometry) and returns metric outputs.
+2. **Platform data files never contain calculation logic.** They describe physical chassis constants, valid geometry options, OEM defaults, and UI slider guardrails.
+3. **Driving mode configs define goals, not car specs.** Target frequency bands, minimum free bump travel, and $\zeta_{\text{eff}}$ floors live in `data/modes/driving-modes.json` so any car can be evaluated against `fast-road`, `track`, or `tarmac-rally`.
+4. **Aftermarket kits live in parallel per-platform catalogues (`data/kits/<platform-id>.json`).** Each kit entry overrides only the tunable parameters it supplies (spring rates, rear layout, damper/bump-stop specs) so one-click loading and `"Modified from [Kit Name]"` dirty tracking work identically across every chassis.
 
 ---
 
-## 2. Vehicle Platform JSON Schema (`data/platforms/`)
+## 2. Data Layer Contracts (`data/`)
 
-Each supported chassis will live in its own JSON file — starting with `data/platforms/zn6-zc6.json` and `data/platforms/g87-m2.json`.
+All JSON files under `data/` conform to JSON Schema Draft 2020-12 definitions in `data/schemas/` and will additionally be validated at runtime/test time via Zod.
 
-### Planned Schema Sections
+### 2.1 Vehicle Platform Schema (`data/schemas/platform.schema.json`)
 
-| Section | Purpose | Key Fields (Metric) | Example Contrast (`ZN6/ZC6` vs. `G87 M2`) |
+Implemented in `data/platforms/zn6-zc6.json` and `data/platforms/g87-m2.json`.
+
+| Section | Purpose | Key Fields (Metric) | Contrast (`ZN6/ZC6` vs. `G87 M2`) |
 | :--- | :--- | :--- | :--- |
-| **Identity** | Display labels and unique key | `id`, `make`, `model`, `chassisCode`, `drivetrain`, `notes` | `zn6-zc6` (Toyota 86 / Subaru BRZ) vs. `g87-m2` (BMW M2) |
-| **Mass & Dimensions** | Baseline chassis inertia inputs | `kerbMassKg`, `frontWeightPercent`, `wheelbaseMm`, `unsprungMassFrontKg`, `unsprungMassRearKg`, `pitchInertiaFactor` | `~1,250 kg` lightweight coupe vs. `~1,725 kg`, `52.5/47.5` split, `2,747 mm` wheelbase |
-| **Front Suspension** | Front architecture and travel limits | `architecture`, `motionRatio`, `maxBumpTravelMm`, `oemSpringRateNmm`, `oemBumpStopLengthMm`, `oemPackerMm` | Both MacPherson strut front (`G87` MR ~0.96) |
-| **Rear Suspension Layouts** | One or more supported rear spring mountings | Array of layout options: `id`, `label`, `architecture`, `motionRatio`, `maxBumpTravelMm`, `oemSpringRateNmm`, `isDefault` | `ZN6/ZC6`: single double-wishbone coilover layout. `G87 M2`: `divorced` (5-link, MR ~0.64) or `true-coilover` (MR ~0.76) |
-| **Dampers & Electronics** | OEM damper metadata | `hasAdaptiveDampers`, `adaptiveSystemName`, `defaultZetaFront`, `defaultZetaRear` | `ZN6/ZC6`: passive (`false`). `G87 M2`: adaptive EDC (`true`) |
-| **Tyre Defaults** | Baseline vertical tyre stiffness | `defaultTyreRateFrontNmm`, `defaultTyreRateRearNmm`, `referenceTyreSize` | Platform-appropriate sidewall stiffness defaults |
-| **Slider Bounds** | Sensible UI min/max guardrails | Min/max ranges for mass, spring rates (`N/mm`), tyre rates, bump-stop lengths, and packers | Prevents unrealistic slider extremes without hard-coding limits in the UI |
-| **Aftermarket Kits** | Platform-linked kit catalogue (inline or companion file) | `brand`, `kitName`, `type` (`coilover`/`has`), `rearLayoutId`, `springRateFrontNmm`, `springRateRearNmm`, `retainsEdc`, `reversible`, `includesBumpStops`, `priceAud`, `notes` | Scoped cleanly per platform for the Phase 3 scanner |
+| **Identity** | Display labels & unique key | `id`, `make`, `model`, `chassisCode`, `displayName`, `years`, `drivetrain` | `zn6-zc6` (`2012-2020`) vs. `g87-m2` (`2023-present`) |
+| **Mass & Dimensions** | Baseline chassis inertia inputs | `kerbMassKg`, `frontWeightPercent`, `wheelbaseMm`, `unsprungMassFrontKg`, `unsprungMassRearKg`, `pitchInertiaFactor` | `1,250 kg`, `53/47`, `2,570 mm`, `39/37 kg` unsprung vs. `1,725 kg`, `52.5/47.5`, `2,747 mm`, `48/46 kg` unsprung |
+| **Front Suspension** | Front geometry & stroke limits | `architecture`, `springMotionRatio`, `damperMotionRatio`, `stockShockBumpTravelMm`, `oemSpringRateNmm`, `oemBumpStopLengthMm`, `oemPackerMm`, `oemMcuPresetId` | Both MacPherson strut (`0.95` vs. `0.96`); OEM bump stops `60 mm` vs. `75 mm` |
+| **Rear Suspension Layouts** | Supported rear spring mountings | Array of layouts: `id`, `label`, `springMotionRatio`, `damperMotionRatio`, `stockShockBumpTravelMm`, `oemSpringRateNmm`, `oemBumpStopLengthMm`, `isDefault` | `ZN6/ZC6`: single concentric coilover (`0.76 / 0.76`). `G87 M2`: `divorced` (`springMR 0.64`, `damperMR 0.76`) or `true-coilover` (`0.76 / 0.76`) |
+| **Dampers & Electronics** | OEM damper metadata & drop defaults | `hasAdaptiveDampers`, `adaptiveSystemName`, `defaultZetaFront`, `defaultZetaRear`, `defaultLoweringDropFrontMm`, `defaultLoweringDropRearMm`, `defaultIsFullBodyCoilover` | `ZN6/ZC6`: passive (`false`). `G87 M2`: BMW Adaptive M EDC (`true`) |
+| **Tyre Defaults** | Baseline vertical tyre stiffness | `referenceTyreSizeFront/Rear`, `defaultTyreRateFrontNmm`, `defaultTyreRateRearNmm`, `referencePressureKpa` | `215/45R17` (`230/230 N/mm`) vs. `275/35R19` & `285/30R20` (`280/290 N/mm`) |
+| **Slider Bounds** | Sensible UI min/max/step guardrails | Ranges for mass, split, spring rates, tyre rates, `zeta`, bump stop, packer, lowering drop, MCU stiffness | Prevents unrealistic extremes without hard-coding limits in React components |
+
+### 2.2 Aftermarket Kit Catalogue Schema (`data/schemas/kit-catalogue.schema.json`)
+
+Stored separately in `data/kits/zn6-zc6.json` and `data/kits/g87-m2.json` so Australian pricing (`AUD`) and new kits can be maintained independently of chassis physical constants. Each entry tracks `brand`, `kitName`, `partNumber`, `type` (`coilover`/`has`/`spring-damper`), `rearLayoutId`, `springRateFrontNmm`, `springRateRearNmm`, `springRateType`, bump-stop/packer/drop overrides, `isFullBodyCoilover`, `retainsEdc` (`yes`/`no`/`na`), `reversible`, `includesBumpStops`, `includesCamberTops`, `priceAud`, and `recommendedModes`.
+
+### 2.3 Driving Mode Target Schema (`data/schemas/driving-modes.schema.json`)
+
+Implemented in `data/modes/driving-modes.json` for `fast-road`, `track`, and `tarmac-rally`. Each mode defines:
+- Min/ideal/max target bands + caution margins for $f_f$, $f_r$, $f_r/f_f$, and $\zeta$.
+- Minimum & caution thresholds for free wheel bump travel (`mm`) and instantaneous effective damping ratio ($\zeta_{\text{eff}}$).
+- Default road profile ID and reference evaluation speed (`km/h`).
+- Chassis-agnostic `recommendedBaseline` physics targets used when a user optionally clicks **"Apply Mode Baseline"**.
+
+### 2.4 Road Profile Schema (`data/schemas/road-profile.schema.json`)
+
+Implemented in `data/road-profiles/` (`great-ocean-road.json`, `circuit-kerbs.json`, `tarmac-rally.json`, and `optimumg-impulse.json`). Profiles are defined as superimposed analytic elevation features (`haversine-bump`, `haversine-dip`, `sine-wave`, `kerb-ripple`) in `m` / `mm` so the RK4 solver evaluates smooth exact elevation and road velocity at any timestep.
 
 ---
 
-## 3. Driving Mode Target Schema (`fast-road`, `track`, `tarmac-rally`)
+## 3. Physics Engine Modules (`src/physics/`)
 
-Driving modes define **evaluation rubrics** and **recommended priorities** independent of chassis code.
+All internal calculations run in SI units (`kg`, `m`, `N/m`, `s`, `rad/s`) and convert to metric units at the UI boundary. Full formulas and verified test fixtures are specified in [docs/PHYSICS_SPEC.md](./PHYSICS_SPEC.md):
 
-| Mode ID | Typical Surface / Scenario | Key Physics Priorities | Target Signals Evaluated |
-| :--- | :--- | :--- | :--- |
-| **`fast-road`** | Bumpy B-roads (e.g., Great Ocean Road at 80 km/h) | Flat-ride pitch control, vertical compliance, generous bump-stop margin | Moderate ride frequency band (`Hz`), rear-over-front flat-ride ratio ($f_r > f_f$), pitch-sync speed near cruising pace (`km/h`), ample free travel (`mm`) before MCU contact |
-| **`track`** | Smooth circuits & kerbs | Higher ride frequencies, roll/dive platform support, controlled packer use | Higher ride frequency band (`Hz`), firmer damping ratio (`zeta`), intentional/predictable bump-stop or packer engagement tolerance |
-| **`tarmac-rally`** | Broken asphalt, crests, compression dips | Usable wheel stroke, high-energy absorption, zero harsh bump-stop kick | Compliant frequency band (`Hz`), high free bump travel (`mm`), strict floor on effective damping ratio ($\zeta_{\text{eff}}$) during compression |
-
-Each mode definition will specify:
-- Target min/ideal/max ranges for front and rear ride frequency (`Hz`), frequency ratio ($f_r / f_f$), and damping ratio (`zeta`).
-- Minimum free bump travel (`mm`) and minimum safe effective damping ratio ($\zeta_{\text{eff}}$) under compression.
-- Default road profile ID and reference evaluation speed (`km/h`) when testing that mode in the 2-DOF simulation.
-- Plain-English status explanations for pass, caution, and warning states.
+1. **Static & Modal Calculator (`staticModal.ts`, Phase 1):** Corner sprung masses, wheel rates ($K_w = K_s \cdot \text{MR}_{\text{spring}}^2$), tyre-compensated ride rates ($K_r$), undamped/damped ride frequencies ($f_f, f_r$), static sag (`mm`), frequency ratio ($f_r/f_f$), and Maurice Olley flat-ride pitch-sync speed (`km/h`).
+2. **Non-Linear Bump-Stop & Packer Module (`bumpStop.ts`, Phase 2):** Free shock/wheel travel from damper stroke, lowering drop (`isFullBodyCoilover` aware), bump-stop length, and packer thickness; $C^2$-smooth compressible MCU hyperfoam force/stiffness curve; series tyre-bounded $K_{\text{eff}}$ and instantaneous $\zeta_{\text{eff}}$ collapse detection.
+3. **2-DOF Pitch-and-Heave Solver (`solver2dof.ts` + `impulse.ts`, Phase 2):** Fixed-step RK4 (`dt = 2 ms`) coupled heave+pitch solver with 4-iteration Newton-Raphson series tyre force balance. Drives both the 60 fps animated side-profile car visual and the 2.0-second OptimumG impulse phase-convergence chart identically.
+4. **Mode Evaluator (`modeEvaluator.ts`, Phase 3):** Compares static and dynamic metrics against `driving-modes.json` target bands and outputs structured pass/caution/warning diagnostics.
 
 ---
 
-## 4. Road Profile Schema (`data/road-profiles/`)
+## 4. Resolved Design Decisions
 
-Road profiles are stored separately from the solver so new test roads can be added without modifying simulation logic:
-- **Deterministic surface profiles** (e.g., Great Ocean Road undulations, tarmac rally crest-and-dip, circuit kerb strip) defined as distance-vs-elevation sequences (`m` / `mm`) plus a default vehicle speed (`km/h`).
-- **Standardised impulse profile** used by the OptimumG-style 2.0-second phase-convergence chart, where the rear axle sees the same vertical input delayed by $\Delta t = \text{wheelbase} / v$.
+All foundational decisions are now finalized and encoded in `data/` and `docs/`:
 
----
-
-## 5. Physics Engine Modules (Pure, Unit-Consistent Core)
-
-All internal physics calculations operate in SI units (`kg`, `m`, `N/m`, `s`, `rad/s`) and convert cleanly at the boundary to user-facing metric units (`kg`, `mm`, `N/mm`, `kgf/mm`, `Hz`, `km/h`).
-
-1. **Static & Modal Calculator (Phase 1):**
-   - Computes corner sprung masses, wheel rates ($K_w = K_s \cdot \text{MR}^2$), tyre-compensated ride rates ($K_r = (K_w \cdot K_t)/(K_w + K_t)$), undamped ride frequencies ($f_f, f_r$), static sag (`mm`), frequency ratio ($f_r / f_f$), and Maurice Olley flat-ride pitch-sync speed (`km/h`).
-   - Grounded in Milliken & Milliken, Gillespie, and OptimumG reference equations.
-2. **Non-Linear Bump-Stop & Packer Module (Phase 2):**
-   - Models free bump travel (`mm`) from shock stroke, static sag, bump-stop length, and packer thickness.
-   - Evaluates a progressive hyperelastic MCU stiffness curve once engaged and computes the resulting instantaneous **effective damping ratio** ($\zeta_{\text{eff}}$) to detect damping-ratio collapse ("bump-stop kick").
-3. **2-DOF Pitch-and-Heave Time-Domain Solver (Phase 2):**
-   - Integrates front and rear vertical motion and chassis pitch over road elevation inputs (using a fixed small timestep for stability when the non-linear bump stop engages).
-   - Feeds both the real-time animated car visual and the 2.0-second impulse phase-convergence chart from the exact same solver so visual behaviour and charts always match.
-4. **Mode Evaluator (Phase 3):**
-   - Compares current static and dynamic outputs against the selected driving mode's target bands and returns structured pass/caution/warning diagnostics.
-
----
-
-## 6. Open Design Decisions to Confirm Before Phase 1 Code
-
-Before choosing a frontend stack or writing code, collaborators should review and confirm:
-1. **Baseline `ZN6/ZC6` and `G87 M2` numbers:** Finalise exact OEM spring rates, motion ratios, unsprung corner masses, and strut stroke limits we want as defaults.
-2. **Hyperelastic MCU curve model:** Agree on the exact progressive bump-stop force-displacement approximation (e.g., polynomial/power-law vs. piecewise lookup) for Phase 2.
-3. **Kit catalogue maintenance:** Confirm whether aftermarket kits should live inside each platform file or in a parallel `data/kits/<platform-id>.json` file for easier editing.
+1. **Baseline `ZN6/ZC6` & `G87 M2` Specs:** Finalized in `data/platforms/zn6-zc6.json` and `data/platforms/g87-m2.json` with separate `springMotionRatio` and `damperMotionRatio` fields and golden reference fixtures in `docs/PHYSICS_SPEC.md`.
+2. **Hyperelastic MCU Curve Model:** Adopted a $C^2$-smooth rational-power compressible hyperfoam model (`soft-street`, `oem-medium`, `firm-track` presets + continuous stiffness slider) solved in series with tyre vertical stiffness ($K_t$).
+3. **Kit Catalogue Maintenance:** Separated into `data/kits/<platform-id>.json` with its own JSON schema (`data/schemas/kit-catalogue.schema.json`).
+4. **Frontend Stack:** Pure static client-side **Vite + React 19 + TypeScript (strict) + Tailwind CSS v4 + Zod + Vitest**, using HTML5 `<canvas>` for the 2-DOF car visual and custom SVG for the 2.0-second OptimumG impulse chart.
