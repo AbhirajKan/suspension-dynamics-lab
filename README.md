@@ -12,6 +12,17 @@ Start in **Simulator** to tune the selected car or open **Kit scanner** to load 
 
 The animation exaggerates vertical motion for visibility. The chart always uses the standard impulse at your selected speed. These results describe the specified half-car model and are estimates.
 
+## Public preview
+
+The [public simulator](https://sim.ngrok.app) serves only the built files in `dist/`. To restart the tunnel from the repository root, use the ngrok account that owns the domain.
+
+```sh
+npm run build
+ngrok http "file://$PWD/dist" --url https://sim.ngrok.app --inspect=false
+```
+
+Keep the ngrok process running while the preview is in use. Rebuild after changing the app or its data.
+
 ---
 
 ## Initial Supported Platforms (Phase 1)
