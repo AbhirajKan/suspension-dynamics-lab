@@ -438,6 +438,7 @@ export default function App() {
                 <label className="test">
                   <span>Test</span>
                   <select
+                    aria-label="Test"
                     value={test.id}
                     onChange={(e) => {
                       const next = TESTS.find((t) => t.id === e.target.value)!

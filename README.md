@@ -19,17 +19,6 @@ Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev`, then open the local 
 
 The current setup and the run log are saved in the browser's local storage only. Movement is drawn at three times scale unless **True movement** is selected; the strut cutaways are always at true scale. Results describe the half-car model in [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md) and are estimates.
 
-## Public preview
-
-The [public simulator](https://sim.ngrok.app) serves only the built files in `dist/`. To restart the tunnel from the repository root, use the ngrok account that owns the domain.
-
-```sh
-npm run build
-ngrok http "file://$PWD/dist" --url https://sim.ngrok.app --inspect=false
-```
-
-Keep the ngrok process running while the preview is in use. Rebuild after changing the app or its data.
-
 ---
 
 ## Initial Supported Platforms (Phase 1)
