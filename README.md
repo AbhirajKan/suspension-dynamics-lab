@@ -4,7 +4,13 @@
 
 Instead of hard-coding one car's geometry into a calculator, the app separates **vehicle platform data**, **aftermarket kit catalogues**, **driving-mode targets**, **road profiles**, and the **vehicle dynamics physics engine**. That makes it straightforward to compare setups across different cars and add new chassis via data files later.
 
-> **Project Status:** Planning, physics specification, and JSON data schemas are finalized and committed (`data/` & `docs/`). Ready for Phase 1 application scaffolding (`Vite + React + TypeScript + Tailwind CSS + Zod + Vitest`).
+## Run locally
+
+Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev`, then open the local URL shown by Vite. Use `npm test` for the seven reference cases and `npm run build` for strict TypeScript checks and the static bundle in `dist/`.
+
+Start in **Simulator** to tune the selected car or open **Kit scanner** to load a catalogue entry. Changing driving mode re-evaluates the setup on the current road at the current speed. **Apply mode baseline** changes springs, damping, MCU presets and packers. Refreshing the page clears your changes.
+
+The animation exaggerates vertical motion for visibility. The chart always uses the standard impulse at your selected speed. These results describe the specified half-car model and are estimates.
 
 ---
 
@@ -25,7 +31,7 @@ Instead of hard-coding one car's geometry into a calculator, the app separates *
 
 ---
 
-## Planned Core Capabilities
+## Core Capabilities
 
 - **Published Vehicle Dynamics Calculations:** Wheel rate, series tyre-compensated ride rate, undamped ride frequency (Hz), Maurice Olley flat-ride pitch-sync speed (km/h), and static sag (mm), grounded in Milliken & Milliken, Gillespie, and OptimumG methodology.
 - **Interactive Tuning Controls:** Sliders for spring rates (`N/mm` and `kgf/mm`), rear spring layout (divorced vs. true coilover), damping ratio (`zeta`), tyre vertical rate, vehicle mass/weight split, bump-stop length, hyperelastic MCU stiffness, lowering drop, and packer thickness.
@@ -52,7 +58,7 @@ suspension-dynamics-lab/
 │   ├── kits/                          # Platform-scoped AUD aftermarket catalogues
 │   ├── modes/                         # Driving-mode evaluation targets (driving-modes.json)
 │   └── road-profiles/                 # Deterministic road surfaces & OptimumG impulse profile
-└── src/                               # Application source (ready for Phase 1 scaffold)
+└── src/                               # React interface, typed data loaders and physics engine
 ```
 
 ---
