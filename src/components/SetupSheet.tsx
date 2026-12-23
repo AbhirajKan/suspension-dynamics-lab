@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { PRESETS } from '../physics/bumpStop'
+import { DAMPER_PROFILES, type DamperProfileId } from '../physics/damper'
 import { SIDES, type Side } from '../physics/analysis'
 import { G } from '../physics/units'
 import type { Setup } from '../state/setup'
@@ -154,6 +155,20 @@ export default function SetupSheet({ platform, setup: s, reference, onChange }: 
         <summary>Springs and dampers</summary>
         {row('spring', 'Spring rate', 'N/mm', b.springRateFrontNmm, b.springRateRearNmm)}
         {row('zeta', 'Damping ratio', 'ζ', b.zeta, b.zeta, 2)}
+        <div className="row wide">
+          <h3>Damper valving</h3>
+          <select
+            aria-label="Damper valving"
+            value={s.valving}
+            onChange={(e) => onChange({ ...s, valving: e.target.value as DamperProfileId })}
+          >
+            {(Object.keys(DAMPER_PROFILES) as DamperProfileId[]).map((id) => (
+              <option key={id} value={id}>
+                {DAMPER_PROFILES[id].label}
+              </option>
+            ))}
+          </select>
+        </div>
       </details>
       <details open>
         <summary>Bump stops and ride height</summary>

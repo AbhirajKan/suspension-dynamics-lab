@@ -21,10 +21,12 @@ const quote = (value: string | number) =>
 
 function toCsv(runs: Run[]): string {
   const head =
-    'run,time,car,test,mode,targets_met,front_spring_nmm,rear_spring_nmm,front_zeta,rear_zeta,front_drop_mm,rear_drop_mm,front_hz,rear_hz,front_free_mm,rear_free_mm,front_min_zeta,rear_min_zeta,lowest_tyre_load_pct,heave_rms_g,pitch_range_deg'
+    'run,time,car,test,mode,targets_met,valving,front_spring_nmm,rear_spring_nmm,front_zeta,rear_zeta,front_drop_mm,rear_drop_mm,front_hz,rear_hz,front_free_mm,rear_free_mm,front_min_zeta,rear_min_zeta,cplv_rms_pct,lowest_tyre_load_pct,heave_rms_g,pitch_range_deg'
   const rows = runs.map((r) => {
     const { setup: s, result: x } = r
-    const text = [r.name, r.at, r.platformId, r.test, r.mode, `${x.met} of ${x.of}`].map(quote)
+    const text = [r.name, r.at, r.platformId, r.test, r.mode, `${x.met} of ${x.of}`, s.valving].map(
+      quote,
+    )
     const numbers = [
       s.front.spring,
       s.rear.spring,
@@ -38,6 +40,7 @@ function toCsv(runs: Run[]): string {
       x.rearFreeMm,
       x.frontMinZeta,
       x.rearMinZeta,
+      x.cplvRms * 100,
       x.minLoad * 100,
       x.heaveRmsG,
       x.pitchDeg,

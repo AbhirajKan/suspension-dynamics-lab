@@ -49,6 +49,12 @@
           },
           "defaultZetaFront": { "type": "number", "minimum": 0.15, "maximum": 1.0 },
           "defaultZetaRear": { "type": "number", "minimum": 0.15, "maximum": 1.0 },
+          "damperProfile": {
+            "type": "string",
+            "enum": ["linear", "oem-twin-tube", "digressive-monotube"]
+          },
+          "shockBumpTravelFrontMm": { "type": "number", "exclusiveMinimum": 0 },
+          "shockBumpTravelRearMm": { "type": "number", "exclusiveMinimum": 0 },
           "bumpStopLengthFrontMm": { "type": ["number", "null"], "minimum": 0 },
           "bumpStopLengthRearMm": { "type": ["number", "null"], "minimum": 0 },
           "packerFrontMm": { "type": "number", "minimum": 0 },

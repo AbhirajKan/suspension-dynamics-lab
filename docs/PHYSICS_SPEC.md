@@ -84,10 +84,11 @@ Regime classification:
 Bump stops and packers act on the damper shaft ($\text{MR}_{\text{damper},i}$).
 
 - **Available damper compression stroke from static ride height:**
+  - Kits with shortened perch-adjusted damper housings (e.g., KW V1/V3/Clubsport, Bilstein EVO SE) may specify `shockBumpTravelFrontMm` / `shockBumpTravelRearMm` to override the OEM `stockShockBumpTravelMm` ($S_{\text{base},i}$), whereas HAS kits reusing OEM dampers inherit the OEM strut travel.
   - If `isFullBodyCoilover === true` (ride height adjusted via separate lower body mount):
-    $$S_{\text{avail},i} = S_{\text{stock},i}$$
+    $$S_{\text{avail},i} = S_{\text{base},i}$$
   - If `isFullBodyCoilover === false` (OEM damper / HAS kit / spring-perch drop):
-    $$S_{\text{avail},i} = \max\left(0,\; S_{\text{stock},i} - \Delta h_{\text{drop},i} \cdot \text{MR}_{\text{damper},i}\right)$$
+    $$S_{\text{avail},i} = \max\left(0,\; S_{\text{base},i} - \Delta h_{\text{drop},i} \cdot \text{MR}_{\text{damper},i}\right)$$
 - **Free shaft travel before bump-stop engagement:**
   $$x_{\text{free,shock},i} = S_{\text{avail},i} - L_{\text{bs},i} - t_{\text{packer},i}$$
   *(Negative $x_{\text{free,shock},i}$ indicates static bump-stop engagement at static ride height by $|x_{\text{free,shock},i}|$ mm.)*
@@ -139,12 +140,25 @@ Warning classification:
 - **Damping Caution:** $\zeta_{\text{eff}} < 0.22$ (or $> 35\%$ drop relative to $\zeta_0$)
 - **Bump-Stop Kick / Collapse Warning:** $\zeta_{\text{eff}} < 0.16$ (or below active driving mode's `minSafeEffectiveZeta`)
 
+### 4.4 Piecewise Digressive Asymmetric Damper Valving (`src/physics/damper.ts`)
+From the nominal wheel-referred damping coefficient $c_{w,i}$, the symmetric shaft rate is $c_{\text{shaft},i} = c_{w,i} / \text{MR}_{\text{damper},i}^2$. For shaft velocity $v_s = \dot{\Delta}_{w,i} \cdot \text{MR}_{\text{damper},i}$ (positive = bump compression, negative = rebound extension) and blow-off knee $v_k$:
+
+$$F_{\text{shaft}}(v_s) = \begin{cases} c_{\text{shaft}} \cdot \alpha_{b,\text{lo}} v_s & 0 \le v_s \le v_k \\ c_{\text{shaft}} \cdot \left(\alpha_{b,\text{lo}} v_k + \alpha_{b,\text{hi}}(v_s - v_k)\right) & v_s > v_k \\ -c_{\text{shaft}} \cdot \alpha_{r,\text{lo}} |v_s| & -v_k \le v_s < 0 \\ -c_{\text{shaft}} \cdot \left(\alpha_{r,\text{lo}} v_k + \alpha_{r,\text{hi}}(|v_s| - v_k)\right) & v_s < -v_k \end{cases}$$
+
+| Profile ID | Label | $\alpha_{b,\text{lo}}$ / $\alpha_{b,\text{hi}}$ | $\alpha_{r,\text{lo}}$ / $\alpha_{r,\text{hi}}$ | Knee $v_k$ (`mm/s`) |
+| :--- | :--- | :---: | :---: | :---: |
+| `oem-twin-tube` | OEM twin-tube (2.1:1) | `0.65 / 0.40` | `1.35 / 0.70` | `60` |
+| `digressive-monotube` | Digressive monotube / DFV (2.3:1) | `0.67 / 0.33` | `1.50 / 0.75` | `50` |
+| `linear` | Linear symmetric (1:1) | `1.00 / 1.00` | `1.00 / 1.00` | — |
+
+Wheel-referred damper force is $F_{\text{damp},i} = F_{\text{shaft}}(v_s) \cdot \text{MR}_{\text{damper},i}$.
+
 ---
 
-## 5. Phase 2: Coupled 2-DOF Pitch-and-Heave Time-Domain Solver (`src/physics/solver2dof.ts`)
+## 5. Phase 2+: Coupled 4-DOF Pitch, Heave & Wheel-Hop Solver (`src/physics/solver2dof.ts`)
 
-### 5.1 Half-Car Model State & Inertia
-State vector $\mathbf{y} = [z,\; \dot{z},\; \theta,\; \dot{\theta}]^T$ (half-car CG vertical displacement $z$ positive upward; pitch angle $\theta$ positive nose-up):
+### 5.1 Half-Car 4-DOF State & Inertia
+State vector $\mathbf{y} = [z,\; \dot{z},\; \theta,\; \dot{\theta},\; z_{u,f},\; \dot{z}_{u,f},\; z_{u,r},\; \dot{z}_{u,r}]^T$ (sprung CG heave $z$ upward positive, pitch $\theta$ nose-up positive, front/rear unsprung wheel hub displacements $z_{u,f}, z_{u,r}$ upward positive from static equilibrium):
 
 - Half-car sprung mass: $M_s = m_{s,f} + m_{s,r}$
 - CG distance to front & rear axles:
@@ -152,50 +166,45 @@ State vector $\mathbf{y} = [z,\; \dot{z},\; \theta,\; \dot{\theta}]^T$ (half-car
 - Half-car pitch moment of inertia:
   $$I_y = M_s \cdot D \cdot a \cdot b$$
   *(where $D = \text{pitchInertiaFactor}$ is Maurice Olley's dynamic index)*
+- Unsprung wheel-hop natural frequency per corner:
+  $$f_{\text{hop},i} = \frac{1}{2\pi}\sqrt{\frac{K_{w,i} + K_{t,i}}{m_{u,i}}} \quad [\text{Hz}]$$
 
-### 5.2 Corner Kinematics & Series Tyre Coupling
+### 5.2 Corner Forces & Unilateral Tyre Contact
 At time $t$ and longitudinal speed $v$:
 - Axle sprung heights & velocities:
   $$z_{s,f} = z + a\theta, \qquad \dot{z}_{s,f} = \dot{z} + a\dot{\theta}$$
   $$z_{s,r} = z - b\theta, \qquad \dot{z}_{s,r} = \dot{z} - b\dot{\theta}$$
-- Road elevations & vertical road velocities:
-  $$z_{g,f}(t) = h(v t), \qquad z_{g,r}(t) = h(v t - L)$$
-- Total corner compression (positive = bump compression):
-  $$\Delta_i = z_{g,i} - z_{s,i}$$
-- Because the non-linear suspension (main spring + MCU bump stop) acts in **series** with tyre stiffness $K_{t,i}$, static force balance between wheel deflection $\Delta_{w,i}$ and tyre deflection $\Delta_{t,i} = \Delta_i - \Delta_{w,i}$ satisfies:
-  $$F_{\text{susp},i}(\Delta_{w,i}) = K_{t,i} \cdot (\Delta_i - \Delta_{w,i})$$
-  where $F_{\text{susp},i}(\Delta_w) = K_{w,i}\Delta_w + \text{MR}_{\text{damper},i} \cdot F_{\text{bs},i}(\max(0,\; \Delta_w \cdot \text{MR}_{\text{damper},i} - x_{\text{free,shock},i}))$.
-  Since $F_{\text{susp},i}$ is strictly monotonically increasing and $C^2$-smooth, **4 iterations of Newton-Raphson** converge $\Delta_{w,i}$ to $< 10^{-9}\text{ m}$.
-- Damper force (using wheel-referred damping coefficient $c_{w,i}$):
-  $$F_{\text{damp},i} = c_{w,i} \cdot \frac{K_{t,i}}{K_{w,i} + K_{\text{bs,wheel},i} + K_{t,i}} \cdot (\dot{z}_{g,i} - \dot{z}_{s,i})$$
-- Total upward axle force $F_i = F_{\text{susp},i}(\Delta_{w,i}) + F_{\text{damp},i}$, yielding:
-  $$\ddot{z} = \frac{F_f + F_r}{M_s}, \qquad \ddot{\theta} = \frac{a F_f - b F_r}{I_y}$$
+- Wheel compression & compression velocity relative to body (bump positive):
+  $$\Delta_{w,i} = z_{u,i} - z_{s,i}, \qquad \dot{\Delta}_{w,i} = \dot{z}_{u,i} - \dot{z}_{s,i}$$
+- Upward suspension force on the sprung body (and equal downward force on the unsprung mass):
+  $$F_{\text{susp},i} = K_{w,i}\Delta_{w,i} + \text{MR}_{\text{damper},i} \cdot F_{\text{bs},i}(\Delta_{w,i}) + F_{\text{damp},i}(\dot{\Delta}_{w,i})$$
+- Dynamic vertical contact-patch tyre force (with tyre vertical hysteresis damping $c_t = 150\text{ N}\cdot\text{s/m}$ and **unilateral contact clamping** so an airborne wheel exerts $0\text{ N}$ rather than pulling the chassis down):
+  $$F_{z0,i} = (m_{s,i} + m_{u,i}) g$$
+  $$F_{\text{tyre,dyn},i} = \max\left(-F_{z0,i},\; K_{t,i}(z_{g,i} - z_{u,i}) + c_t(\dot{z}_{g,i} - \dot{z}_{u,i})\right)$$
+- Equations of motion:
+  $$\ddot{z} = \frac{F_{\text{susp},f} + F_{\text{susp},r}}{M_s}, \qquad \ddot{\theta} = \frac{a F_{\text{susp},f} - b F_{\text{susp},r}}{I_y}$$
+  $$\ddot{z}_{u,f} = \frac{F_{\text{tyre,dyn},f} - F_{\text{susp},f}}{m_{u,f}}, \qquad \ddot{z}_{u,r} = \frac{F_{\text{tyre,dyn},r} - F_{\text{susp},r}}{m_{u,r}}$$
+- **Contact Patch Load Variation (CPLV):** Following OptimumG 4-/7-post rig methodology, reported per axle in `src/physics/analysis.ts`:
+  $$\text{CPLV}_i = \frac{\text{RMS}\!\left(F_{\text{tyre,dyn},i}\right)}{F_{z0,i}} \times 100\%$$
 
 ### 5.3 Numerical Integration & Road Evaluation
-- **Integrator:** Fixed-step **4th-order Runge-Kutta (RK4)** at $\Delta t = 0.002\text{ s}$ (500 Hz).
+- **Integrator:** Fixed-step **4th-order Runge-Kutta (RK4)** with internal sub-step $\Delta t_{\text{sub}} = 0.0005\text{ s}$ (`2,000 Hz`, maintaining $>5\times$ RK4 stability margin even at hard MCU saturation and 15 Hz wheel-hop) sampled to output frames every $\Delta t = 0.002\text{ s}$ (`500 Hz`).
 - **Road feature functions** (`data/road-profiles/*.json`, evaluated at local coordinate $s = (x - \text{startM}) / \text{lengthM} \in [0, 1]$):
   - `haversine-bump` / `haversine-dip`: $A \cdot \frac{1 - \cos(2\pi s)}{2}$
   - `sine-wave`: $A \cdot \sin(2\pi \cdot \text{cycles} \cdot s) \cdot \sin(\pi s)$ *(Hann-windowed endpoints for $C^1$ smooth entry/exit)*
   - `kerb-ripple`: $A \cdot \frac{1 - \cos(2\pi \cdot \text{cycles} \cdot s)}{2} \cdot \sin(\pi s)$
-- **OptimumG 2.0s Impulse Chart (`src/physics/impulse.ts`):** Runs the exact same RK4 solver over `optimumg-impulse.json` for `t ∈ [0.0, 2.0] s` at the active road speed $v$, sampling every `5 ms` (401 points) and extracting:
-  - Front & rear axle heave histories ($z_{s,f}(t)$, $z_{s,r}(t)$ in `mm`)
-  - First peak amplitude and time per axle
-  - Phase-convergence time (first post-delay crossing where front and rear move in phase)
-  - Settling time to `±5%` of peak impulse amplitude
+- **OptimumG 2.0s Impulse Chart (`src/physics/impulse.ts`):** Runs the exact same 4-DOF RK4 solver over `optimumg-impulse.json` for `t ∈ [0.0, 2.0] s` at the active road speed $v$, sampling every `5 ms` (401 points) and extracting front/rear peaks, phase-convergence time, and `±5%` settling time.
 
 ### 5.4 Looped Roads
-
 Road loops run the same road for 4 s before recording starts, so a lap ends in the state it began and repeats without a step.
 
 ### 5.5 Two-Post Sweep (`src/physics/rig.ts`)
+A 24 s logarithmic sine sweep from **0.5 to 20 Hz** (covering both sprung body and unsprung wheel-hop modes): $f(t) = f_0 (f_1/f_0)^{t/T}$. Amplitude is constant up to 1.5 Hz, then falls with $1/f$ to hold peak post velocity constant. The first and last 0.5 s are faded. Heave moves both posts together; pitch moves them in opposition.
 
-A 24 s logarithmic sine sweep from 0.5 to 10 Hz: $f(t) = f_0 (f_1/f_0)^{t/T}$. Amplitude is constant up to 1.5 Hz, then falls with $1/f$ to hold peak post velocity constant. The first and last 0.5 s are faded. Heave moves both posts together; pitch moves them in opposition.
+### 5.6 Analytical 4-DOF Frequency Response (`src/physics/frequency.ts`)
+Exact steady-state complex-impedance solution of the linearised 4-DOF half-car (with bump stops clear, low-speed mean damping, and $c_t = 150\text{ N}\cdot\text{s/m}$) across `0.4–20 Hz`, reporting sprung body gain, unsprung wheel-hub gain, and dimensionless contact-patch tyre load gain (`ΔFz / (Kt·zg)`). Unit tests verify agreement with the 4-DOF RK4 solver across both body (`0.8–3 Hz`) and wheel-hop (`13 Hz`) bands.
 
-### 5.6 Frequency Response (`src/physics/frequency.ts`)
-
-Steady-state body movement over each axle per unit of post movement, from the linear half-car equations with the bump stops clear. Tests compare it with the time-domain solver.
-
-**Limits:** Wheels are massless in the time-domain model, so there is no wheel hop (typically 10 to 15 Hz) and tyre load at high shaft speeds is approximate. Tyre load can reach zero in the results, but the model does not let the wheel leave the road. Dampers use one linear rate for bump and rebound.
+**Model boundaries:** Roll, anti-dive/anti-squat kinematics, frequency-dependent tyre carcass stiffness, and lateral grip are not modelled (similar to a physical vertical 4-post shaker rig). See [docs/PHYSICS_AUDIT.md](PHYSICS_AUDIT.md) for full coilover, shock-dyno, and shaker-rig reconciliation details.
 
 ---
 
