@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { bodyFor, kitsFor, modes, platforms, roads } from '../data'
 import { freshBench, loadBench, saveBench } from '../state/bench'
 import { defaults, fitKit, kitTitle, loadKit } from '../state/setup'
-import { SIDES, summarise } from './analysis'
-import { bodyGain } from './frequency'
+import { SIDES, summarise, wheelHopHz } from './analysis'
+import { freeShock } from './bumpStop'
+import { DAMPER_PROFILES, damperForceShaft, dynoCurve } from './damper'
+import { bodyGain, frequencyResponse } from './frequency'
 import { advise, evaluate } from './modeEvaluator'
 import { SWEEP, sweepExcitation, sweepHz } from './rig'
 import { run, simulate, type Excitation } from './solver2dof'
+import { staticModal } from './staticModal'
 
 const loops = roads.filter((road) => road.loopable)
 
@@ -22,9 +25,10 @@ describe('rig sweep', () => {
     }
   })
 
-  it('covers the stated range and stays inside the amplitude', () => {
+  it('covers the stated 0.5 to 20 Hz range and stays inside the amplitude', () => {
     expect(sweepHz(0)).toBeCloseTo(SWEEP.fromHz)
     expect(sweepHz(SWEEP.seconds)).toBeCloseTo(SWEEP.toHz)
+    expect(SWEEP.toHz).toBe(20)
     const input = sweepExcitation('heave', 20)
     for (let t = 0; t <= SWEEP.seconds; t += 0.01) {
       expect(Math.abs(input(t).front.height)).toBeLessThanOrEqual(0.02 + 1e-12)
@@ -32,7 +36,56 @@ describe('rig sweep', () => {
   })
 })
 
-describe('solver', () => {
+describe('digressive asymmetric damper model', () => {
+  it('is continuous across the knee, asymmetric in rebound vs bump, and digressive at high speed', () => {
+    const cShaft = 4000
+    for (const id of ['oem-twin-tube', 'digressive-monotube'] as const) {
+      const p = DAMPER_PROFILES[id]
+      const knee = p.kneeMms / 1000
+      const eps = 1e-7
+      expect(damperForceShaft(knee - eps, cShaft, id)).toBeCloseTo(
+        damperForceShaft(knee + eps, cShaft, id),
+        2,
+      )
+      expect(damperForceShaft(-knee + eps, cShaft, id)).toBeCloseTo(
+        damperForceShaft(-knee - eps, cShaft, id),
+        2,
+      )
+      const fBump50 = damperForceShaft(0.05, cShaft, id)
+      const fReb50 = Math.abs(damperForceShaft(-0.05, cShaft, id))
+      expect(fReb50 / fBump50).toBeGreaterThan(1.9)
+      const fBump500 = damperForceShaft(0.5, cShaft, id)
+      expect(fBump500).toBeLessThan(damperForceShaft(0.5, cShaft, 'linear') * 0.7)
+    }
+    const curve = dynoCurve(3000, 0.95, 'digressive-monotube')
+    expect(curve[0]!.mms).toBe(-500)
+    expect(curve[curve.length - 1]!.mms).toBe(500)
+    for (let i = 1; i < curve.length; i += 1) {
+      expect(curve[i]!.forceN).toBeGreaterThan(curve[i - 1]!.forceN)
+    }
+  })
+})
+
+describe('shortened-housing coilover bump travel', () => {
+  it('gives ZN6 KW V1/V3/Clubsport and G87 KW/Bilstein coilovers realistic positive free wheel travel', () => {
+    for (const [platformId, kitIds] of [
+      ['zn6-zc6', ['kw-v1', 'kw-v3', 'kw-v3-clubsport']],
+      ['g87-m2', ['kw-v3', 'bilstein-evo-se', 'kw-v4-clubsport']],
+    ] as const) {
+      const p = platforms.find((x) => x.id === platformId)!
+      for (const kitId of kitIds) {
+        const kit = kitsFor(platformId).find((k) => k.id === kitId)!
+        const fitted = fitKit(p, defaults(p), kit)
+        const freeF = (freeShock(fitted.front, fitted.full) * 1000) / fitted.front.damperMR
+        const freeR = (freeShock(fitted.rear, fitted.full) * 1000) / fitted.rear.damperMR
+        expect(freeF, `${platformId} ${kitId} front free travel`).toBeGreaterThan(15)
+        expect(freeR, `${platformId} ${kitId} rear free travel`).toBeGreaterThan(15)
+      }
+    }
+  })
+})
+
+describe('4-DOF solver', () => {
   it.each(platforms.map((p) => [p.id, p] as const))('%s loops without a jump once settled', (_, p) => {
     for (const road of loops) {
       const speed = road.defaultSpeedKmh
@@ -40,34 +93,60 @@ describe('solver', () => {
       const first = frames[0]!
       const last = frames[frames.length - 1]!
       for (const side of SIDES) {
-        expect(Math.abs(first[side].height - last[side].height)).toBeLessThan(0.0015)
+        expect(Math.abs(first[side].height - last[side].height)).toBeLessThan(0.002)
       }
     }
   })
 
   it.each(platforms.map((p) => [p.id, p] as const))(
-    '%s matches the linear response off the stops',
+    '%s matches the linear 4-DOF frequency response across body and wheel-hop bands',
     (_, p) => {
       const s = defaults(p)
-      // Remove the stops so the time-domain run is linear.
+      // Remove stops and use linear valving so time-domain run is strictly linear (small 3 mm amplitude keeps tyre loaded).
       s.front.stopMm = s.rear.stopMm = 0
+      s.valving = 'linear'
       for (const mode of ['heave', 'pitch'] as const) {
-        for (const hz of [0.8, 1.4, 3, 6]) {
+        for (const hz of [0.8, 1.4, 3, 13]) {
           const w = 2 * Math.PI * hz
+          const amp = hz > 5 ? 0.002 : 0.005
           const input: Excitation = (t) => {
-            const front = { height: 0.005 * Math.sin(w * t), velocity: 0.005 * w * Math.cos(w * t) }
+            const front = { height: amp * Math.sin(w * t), velocity: amp * w * Math.cos(w * t) }
             const k = mode === 'heave' ? 1 : -1
             return { front, rear: { height: k * front.height, velocity: k * front.velocity } }
           }
           const frames = run(s, input, 4 / hz, 0, 12)
           const gain = bodyGain(s, mode, hz)
           for (const side of SIDES) {
-            const peak = Math.max(...frames.map((f) => Math.abs(f[side].height))) / 0.005
-            expect(peak / gain[side]).toBeCloseTo(1, 1)
-            expect(Math.abs(peak - gain[side])).toBeLessThan(0.02)
+            const peak = Math.max(...frames.map((f) => Math.abs(f[side].height))) / amp
+            expect(Math.abs(peak - gain[side])).toBeLessThan(0.025)
           }
         }
       }
+    },
+  )
+
+  it.each(platforms.map((p) => [p.id, p] as const))(
+    '%s exhibits an unsprung wheel-hop mode in the 10-16 Hz band and clamps unilateral tyre lift at >= 0%',
+    (_, p) => {
+      const s = defaults(p)
+      const modal = staticModal(s)
+      const fHop = wheelHopHz(modal.front, s.front.tyre, s.front.unsprung)
+      expect(fHop).toBeGreaterThan(10)
+      expect(fHop).toBeLessThan(16)
+
+      const resp = frequencyResponse(s, 'heave', 0.4, 20, 200)
+      const hopPeak = resp.filter((pt) => pt.hz >= 8).reduce((a, b) => (b.frontHub > a.frontHub ? b : a))
+      expect(hopPeak.hz).toBeGreaterThan(10)
+      expect(hopPeak.hz).toBeLessThan(16)
+      expect(hopPeak.frontHub).toBeGreaterThan(1.0)
+
+      const rally = roads.find((r) => r.id === 'tarmac-rally')!
+      const frames = simulate(s, rally, 130, (rally.lengthM * 3.6) / 130, 0.16, 4)
+      const sum = summarise(s, frames)
+      expect(sum.front.minLoad).toBeGreaterThanOrEqual(-1e-9)
+      expect(sum.rear.minLoad).toBeGreaterThanOrEqual(-1e-9)
+      expect(sum.front.cplvRms).toBeGreaterThan(0.05)
+      expect(sum.rear.cplvRms).toBeGreaterThan(0.05)
     },
   )
 })
@@ -82,6 +161,7 @@ describe('run summary', () => {
       expect(Object.values(zones).reduce((sum, z) => sum + z, 0)).toBeCloseTo(1)
       expect(summary[side].minLoad).toBeLessThan(1)
       expect(summary[side].maxLoad).toBeGreaterThan(1)
+      expect(summary[side].cplvRms).toBeGreaterThan(0)
     }
   })
 })

@@ -2,7 +2,7 @@ import type { Excitation } from './solver2dof'
 
 export type SweepMode = 'heave' | 'pitch'
 
-export const SWEEP = { seconds: 24, fromHz: 0.5, toHz: 10, cornerHz: 1.5 }
+export const SWEEP = { seconds: 24, fromHz: 0.5, toHz: 20, cornerHz: 1.5 }
 
 /** Excitation frequency (Hz) at time t of the log sweep. */
 export function sweepHz(t: number): number {

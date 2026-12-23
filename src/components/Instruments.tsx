@@ -5,7 +5,8 @@ import { COLORS, SIDE_COLOR } from '../lib/theme'
 import { useWidth } from '../lib/useWidth'
 import { LOW_SPEED_MMS, SIDES, staticLoadN, type RunSummary, type Side } from '../physics/analysis'
 import { bump } from '../physics/bumpStop'
-import { frequencyResponse } from '../physics/frequency'
+import { DAMPER_PROFILES, dynoCurve } from '../physics/damper'
+import { frequencyResponse, type GainPoint } from '../physics/frequency'
 import type { Response } from '../physics/impulse'
 import type { SweepMode } from '../physics/rig'
 import { staticModal } from '../physics/staticModal'
@@ -123,14 +124,28 @@ export function ImpulsePanel({
   )
 }
 
+type Channel = 'body' | 'hub' | 'tyre'
+
+function readChannel(p: GainPoint, channel: Channel, side: Side): number {
+  if (channel === 'hub') return side === 'front' ? p.frontHub : p.rearHub
+  if (channel === 'tyre') return side === 'front' ? p.frontTyre : p.rearTyre
+  return p[side]
+}
+
 export function FrequencyPanel({ setup, reference }: { setup: Setup; reference: Named<Setup> }) {
   const [mode, setMode] = useState<SweepMode>('heave')
+  const [channel, setChannel] = useState<Channel>('body')
   const live = useMemo(() => frequencyResponse(setup, mode), [setup, mode])
   const ref = useMemo(
     () => (reference ? frequencyResponse(reference.value, mode) : null),
     [reference, mode],
   )
-  const peak = (points: typeof live, side: Side) => points.reduce((a, b) => (b[side] > a[side] ? b : a))
+  const peakIn = (points: GainPoint[], side: Side, minHz: number, maxHz: number) =>
+    points
+      .filter((p) => p.hz >= minHz && p.hz <= maxHz)
+      .reduce((a, b) => (readChannel(b, channel, side) > readChannel(a, channel, side) ? b : a))
+  const peak = (points: GainPoint[], side: Side) =>
+    points.reduce((a, b) => (readChannel(b, channel, side) > readChannel(a, channel, side) ? b : a))
   const series = useMemo<Series[]>(
     () =>
       [ref, live].flatMap((points, i) =>
@@ -140,62 +155,91 @@ export function FrequencyPanel({ setup, reference }: { setup: Setup; reference: 
               name: i === 0 ? `${NAMES[side]}, reference` : NAMES[side],
               color: SIDE_COLOR[side],
               ghost: i === 0,
-              points: points.map((p) => [p.hz, p[side]] as const),
+              points: points.map((p) => [p.hz, readChannel(p, channel, side)] as const),
             }))
           : [],
       ),
-    [live, ref],
+    [live, ref, channel],
   )
-  const top = Math.max(...series.flatMap((s) => s.points.map((p) => p[1])))
-  const text = (p: (typeof live)[number], side: Side) =>
-    `${p[side].toFixed(2)}× at ${p.hz.toFixed(2)} Hz`
+  const top = Math.max(...series.flatMap((s) => s.points.map((p) => p[1])), 1.2)
+  const text = (p: GainPoint, side: Side) =>
+    `${readChannel(p, channel, side).toFixed(2)}× at ${p.hz.toFixed(2)} Hz`
+  const title =
+    channel === 'body'
+      ? 'Body movement per unit of road movement'
+      : channel === 'hub'
+        ? 'Wheel-hub movement per unit of road movement'
+        : 'Contact-patch tyre load gain (ΔFz / Kt·zg)'
+  const yLabel = channel === 'tyre' ? 'Tyre load gain' : channel === 'hub' ? 'Hub gain' : 'Body gain'
   return (
     <div className="instrument">
       <div className="instrument-head">
         <p>
-          How much of the road reaches the body at each frequency. Above 1 the car amplifies it, below 1
-          it isolates.
+          4-post shaker frequency response from 0.4 to 20 Hz, capturing both sprung body modes (1–2.5 Hz)
+          and unsprung wheel-hop modes (12–15 Hz).
         </p>
         <Legend reference={reference?.name ?? null} />
       </div>
-      <div className="segments" role="group" aria-label="Excitation">
-        {(['heave', 'pitch'] as const).map((m) => (
-          <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
-            {m === 'heave' ? 'Both axles together' : 'Axles opposed'}
-          </button>
-        ))}
+      <div className="instrument-head">
+        <div className="segments" role="group" aria-label="Excitation">
+          {(['heave', 'pitch'] as const).map((m) => (
+            <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
+              {m === 'heave' ? 'Both axles together' : 'Axles opposed'}
+            </button>
+          ))}
+        </div>
+        <div className="segments" role="group" aria-label="Response channel">
+          {(
+            [
+              ['body', 'Body'],
+              ['hub', 'Wheel hop (hub)'],
+              ['tyre', 'Tyre load (CPLV)'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} aria-pressed={channel === id} onClick={() => setChannel(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       <LinePlot
-        title="Body movement per unit of road movement"
+        title={title}
         x={{
           min: 0.4,
-          max: 10,
+          max: 20,
           log: true,
-          ticks: [0.5, 1, 2, 3, 5, 10],
+          ticks: [0.5, 1, 2, 3, 5, 10, 20],
           label: 'Input frequency',
           unit: 'Hz',
           digits: 2,
         }}
-        y={{ min: 0, max: niceRange(0, top, 5)[1], label: 'Body gain', unit: '×', digits: 2 }}
+        y={{ min: 0, max: niceRange(0, top, 5)[1], label: yLabel, unit: '×', digits: 2 }}
         series={series}
-        marks={[{ y: 1, label: 'Body follows the road' }]}
+        marks={channel === 'tyre' ? [] : [{ y: 1, label: 'Follows the road' }]}
         dots={SIDES.map((side) => ({
           x: peak(live, side).hz,
-          y: peak(live, side)[side],
+          y: readChannel(peak(live, side), channel, side),
           color: SIDE_COLOR[side],
         }))}
         height={320}
       />
       <Facts
-        items={SIDES.map((side) => ({
-          label: `${NAMES[side]} resonance`,
-          value: text(peak(live, side), side),
-          was: ref && text(peak(ref, side), side),
-        }))}
+        items={[
+          ...SIDES.map((side) => ({
+            label: `${NAMES[side]} body peak`,
+            value: text(peakIn(live, side, 0.4, 5), side),
+            was: ref && text(peakIn(ref, side, 0.4, 5), side),
+          })),
+          ...SIDES.map((side) => ({
+            label: `${NAMES[side]} wheel-hop peak`,
+            value: text(peakIn(live, side, 7, 20), side),
+            was: ref && text(peakIn(ref, side, 7, 20), side),
+          })),
+        ]}
       />
       <p className="note">
-        Linear response with the bump stops clear. Wheel hop is not modelled, so read this up to about 8
-        Hz.
+        Linearised 4-DOF response with bump stops clear, using low-speed mean damping and 150 N·s/m tyre
+        hysteresis.
       </p>
     </div>
   )
@@ -272,21 +316,64 @@ function Histogram({ side, summary }: { side: Side; summary: RunSummary }) {
   )
 }
 
-export function DamperPanel({ summary }: { summary: RunSummary }) {
+export function DamperPanel({
+  setup,
+  summary,
+  reference,
+}: {
+  setup: Setup
+  summary: RunSummary
+  reference: Named<Setup>
+}) {
   const rows = [
     ['highRebound', 'High-speed rebound'],
     ['lowRebound', 'Low-speed rebound'],
     ['lowBump', 'Low-speed bump'],
     ['highBump', 'High-speed bump'],
   ] as const
+  const profile = DAMPER_PROFILES[setup.valving]
+  const dynoSeries = useMemo<Series[]>(() => {
+    const build = (s: Setup, ghost: boolean): Series[] => {
+      const modal = staticModal(s)
+      return SIDES.map((side) => ({
+        id: `dyno-${side}${ghost ? '-ref' : ''}`,
+        name: ghost ? `${NAMES[side]}, reference` : NAMES[side],
+        color: SIDE_COLOR[side],
+        ghost,
+        points: dynoCurve(modal[side].c, s[side].damperMR, s.valving, 500, 81).map(
+          (p) => [p.mms, p.forceN / 1000] as const,
+        ),
+      }))
+    }
+    return [...(reference ? build(reference.value, true) : []), ...build(setup, false)]
+  }, [setup, reference])
+  const allForces = dynoSeries.flatMap((s) => s.points.map((p) => p[1]))
+  const [minForce, maxForce] = niceRange(Math.min(...allForces, -1), Math.max(...allForces, 1), 5)
+  const dynoMarks: Mark[] =
+    setup.valving === 'linear'
+      ? []
+      : [
+          { x: -profile.kneeMms, label: `Reb knee −${profile.kneeMms}`, side: 'left' },
+          { x: profile.kneeMms, label: `Bump knee +${profile.kneeMms}` },
+        ]
+
   return (
     <div className="instrument">
       <div className="instrument-head">
         <p>
-          Where the dampers spend this run. The shaded band is low speed, under {LOW_SPEED_MMS} mm/s,
-          where the body is controlled; outside it they are reacting to the road.
+          Shock dyno force–velocity curve ({profile.label}) and where the dampers spend this run. Shaded
+          bands mark low speed (under {LOW_SPEED_MMS} mm/s).
         </p>
+        <Legend reference={reference?.name ?? null} />
       </div>
+      <LinePlot
+        title="Shock dyno: shaft force against velocity (rebound ← 0 → bump)"
+        x={{ min: -500, max: 500, label: 'Shaft velocity', unit: 'mm/s', digits: 0 }}
+        y={{ min: minForce, max: maxForce, label: 'Shaft force', unit: 'kN', digits: 2 }}
+        series={dynoSeries}
+        marks={dynoMarks}
+        height={240}
+      />
       <div className="pair-plots">
         {SIDES.map((side) => (
           <Histogram key={side} side={side} summary={summary} />
@@ -323,18 +410,18 @@ export function DamperPanel({ summary }: { summary: RunSummary }) {
               ))}
             </tr>
             <tr>
-              <th scope="row">Damper rate at the shaft</th>
+              <th scope="row">Nominal shaft rate (symmetric ref)</th>
               {SIDES.map((side) => (
                 <td key={side}>{Math.round(summary[side].damper.rate).toLocaleString('en-AU')} N·s/m</td>
               ))}
             </tr>
             <tr>
-              <th scope="row">Peak damper force</th>
+              <th scope="row">Peak shaft force, bump / rebound</th>
               {SIDES.map((side) => {
                 const d = summary[side].damper
                 return (
                   <td key={side}>
-                    {((d.rate * Math.max(d.peakBumpMms, d.peakReboundMms)) / 1e6).toFixed(2)} kN
+                    {(d.peakBumpForceN / 1000).toFixed(2)} / {(d.peakReboundForceN / 1000).toFixed(2)} kN
                   </td>
                 )
               })}
@@ -342,7 +429,7 @@ export function DamperPanel({ summary }: { summary: RunSummary }) {
           </tbody>
         </table>
       </div>
-      <p className="note">The model uses one linear rate per damper, the same in bump and rebound.</p>
+      <p className="note">{profile.summary}</p>
     </div>
   )
 }

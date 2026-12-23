@@ -1,11 +1,19 @@
-import type { Axle, Setup } from '../state/setup'
+import type { Setup } from '../state/setup'
 import type { Road } from '../types'
-import { bump, freeShock, type Stop } from './bumpStop'
+import { bump, type Stop } from './bumpStop'
+import { damperForceWheel } from './damper'
 import { roadAt } from './roadProfile'
-import { staticModal, type Corner } from './staticModal'
-import { kmhToMs, mmToM, nmmToNm } from './units'
+import { staticModal } from './staticModal'
+import { G, kmhToMs, mmToM, nmmToNm } from './units'
 
+/** Output frame sample interval (s, 500 Hz). */
 export const DT = 0.002
+/** Sub-steps per output frame (0.5 ms internal RK4 step for 15 Hz wheel-hop & MCU stability). */
+const SUB_STEPS = 4
+const SUB_DT = DT / SUB_STEPS
+/** Typical passenger/sport tyre vertical hysteresis damping (N*s/m). */
+export const TYRE_DAMPING = 150
+
 export type End = {
   /** Body height above its static position over this axle (m, up positive). */
   height: number
@@ -15,12 +23,15 @@ export type End = {
   wheel: number
   /** Wheel travel rate relative to the body (m/s, bump positive). */
   wheelVelocity: number
-  /** Vertical force added to the static corner load (N). */
+  /** Dynamic vertical contact-patch tyre force delta from static load (N, clamped >= -staticLoad). */
   force: number
+  /** Dynamic vertical suspension force acting upward on the sprung body at this axle (N). */
+  bodyForce: number
   stop: Stop
 }
 export type Frame = { t: number; z: number; pitch: number; front: End; rear: End }
-type State = [number, number, number, number]
+/** 4-DOF half-car state: [z, w, pitch, omega, zu_front, vu_front, zu_rear, vu_rear]. */
+type State = [number, number, number, number, number, number, number, number]
 
 export type Ground = { height: number; velocity: number }
 /** Ground motion under each axle at time t. Roads and rig posts both reduce to this. */
@@ -36,93 +47,133 @@ export function roadExcitation(road: Road, speedKmh: number, baseMm: number): Ex
   return (t) => ({ front: at(v * t), rear: at(v * t - L) })
 }
 
-function cornerForce(axle: Axle, full: boolean, corner: Corner, floor: number) {
-  const kt = nmmToNm(axle.tyre)
-  const mr = axle.damperMR
-  const free = freeShock(axle, full) / mr
-  const stroke = Math.max(0.005, 0.75 * mmToM(axle.stopMm)) / mr
-  const response = (wheel: number) => bump(axle, full, corner, wheel, floor)
-  // Invert monotone displacement at setup time to seed Newton near densification.
-  // A linear spring guess can land beyond the tangent cap on very large hits.
-  const knots = Array.from({ length: 35 }, (_, i) => {
-    const wheel = free + (i * stroke) / 40
-    return { wheel, total: wheel + (corner.kw * wheel + response(wheel).force) / kt }
-  })
-  function solve(total: number) {
-    const linear = (total * kt) / (kt + corner.kw)
-    if (linear <= free || !axle.stopMm) return linear
-    let lo = 0,
-      hi = knots.length - 1
-    while (lo + 1 < hi) {
-      const mid = (lo + hi) >> 1
-      if (knots[mid].total < total) lo = mid
-      else hi = mid
-    }
-    const a = knots[lo],
-      b = knots[hi]
-    let wheel = a.wheel + ((total - a.total) * (b.wheel - a.wheel)) / (b.total - a.total)
-    for (let i = 0; i < 4; i++) {
-      const stop = response(wheel)
-      wheel -= (corner.kw * wheel + stop.force - kt * (total - wheel)) / (corner.kw + stop.rate + kt)
-    }
-    return wheel
-  }
-  return (height: number, velocity: number, ground: number, roadVelocity: number) => {
-    const wheel = solve(ground - height)
-    const stop = response(wheel)
-    const wheelVelocity = (kt / (kt + corner.kw + stop.rate)) * (roadVelocity - velocity)
-    const force = corner.kw * wheel + stop.force + corner.c * wheelVelocity
-    return { height, ground, wheel, wheelVelocity, stop, force }
-  }
-}
-
 function advance(y: State, d: State, step: number): State {
-  return [y[0] + d[0] * step, y[1] + d[1] * step, y[2] + d[2] * step, y[3] + d[3] * step]
+  return [
+    y[0] + d[0] * step,
+    y[1] + d[1] * step,
+    y[2] + d[2] * step,
+    y[3] + d[3] * step,
+    y[4] + d[4] * step,
+    y[5] + d[5] * step,
+    y[6] + d[6] * step,
+    y[7] + d[7] * step,
+  ]
 }
 
 /**
- * Integrates the half-car for `seconds`. `settle` runs the same input for that long before t = 0
- * without recording it, so a looped test starts in its steady state instead of from rest.
+ * Integrates the 4-DOF half-car (sprung heave + pitch + front/rear unsprung masses) for `seconds`.
+ * `settle` runs the same input before t = 0 without recording it, so looped roads start in steady state.
  */
 export function run(s: Setup, input: Excitation, seconds: number, floor = 0.16, settle = 0): Frame[] {
   const { front, rear } = staticModal(s)
   const mass = front.mass + rear.mass
   const L = mmToM(s.baseMm)
-  const a = (L * rear.mass) / mass,
-    b = L - a
+  const a = (L * rear.mass) / mass
+  const b = L - a
   const inertia = mass * s.inertia * a * b
-  const frontForce = cornerForce(s.front, s.full, front, floor)
-  const rearForce = cornerForce(s.rear, s.full, rear, floor)
+
+  const muf = s.front.unsprung
+  const mur = s.rear.unsprung
+  const ktf = nmmToNm(s.front.tyre)
+  const ktr = nmmToNm(s.rear.tyre)
+  const staticLoadF = (front.mass + muf) * G
+  const staticLoadR = (rear.mass + mur) * G
+
   const frames: Frame[] = []
+
+  function evaluateEnd(
+    axle: Setup['front'],
+    corner: typeof front,
+    kt: number,
+    staticLoad: number,
+    zBody: number,
+    vBody: number,
+    zu: number,
+    vu: number,
+    ground: Ground,
+  ): End {
+    const wheel = zu - zBody
+    const wheelVelocity = vu - vBody
+    const stop = bump(axle, s.full, corner, wheel, floor)
+    const damp = damperForceWheel(wheelVelocity, corner.c, axle.damperMR, s.valving)
+    const bodyForce = corner.kw * wheel + stop.force + damp
+    const rawTyre = kt * (ground.height - zu) + TYRE_DAMPING * (ground.velocity - vu)
+    const force = rawTyre < -staticLoad ? -staticLoad : rawTyre
+    return {
+      height: zBody,
+      ground: ground.height,
+      wheel,
+      wheelVelocity,
+      force,
+      bodyForce,
+      stop,
+    }
+  }
 
   function derivative(
     t: number,
     ground: ReturnType<Excitation>,
-    [z, w, pitch, omega]: State,
+    [z, w, pitch, omega, zuf, vuf, zur, vur]: State,
     sample = false,
   ): State {
-    const f = frontForce(z + a * pitch, w + a * omega, ground.front.height, ground.front.velocity)
-    const r = rearForce(z - b * pitch, w - b * omega, ground.rear.height, ground.rear.velocity)
+    const f = evaluateEnd(
+      s.front,
+      front,
+      ktf,
+      staticLoadF,
+      z + a * pitch,
+      w + a * omega,
+      zuf,
+      vuf,
+      ground.front,
+    )
+    const r = evaluateEnd(
+      s.rear,
+      rear,
+      ktr,
+      staticLoadR,
+      z - b * pitch,
+      w - b * omega,
+      zur,
+      vur,
+      ground.rear,
+    )
     if (sample) frames.push({ t, z, pitch, front: f, rear: r })
-    return [w, (f.force + r.force) / mass, omega, (a * f.force - b * r.force) / inertia]
+    return [
+      w,
+      (f.bodyForce + r.bodyForce) / mass,
+      omega,
+      (a * f.bodyForce - b * r.bodyForce) / inertia,
+      vuf,
+      (f.force - f.bodyForce) / muf,
+      vur,
+      (r.force - r.bodyForce) / mur,
+    ]
   }
 
-  let y: State = [0, 0, 0, 0]
-  const n = Math.round(seconds / DT)
-  const from = -Math.round(settle / DT)
-  let ground = input(from * DT)
-  for (let i = from; i < n; i++) {
-    const t = i * DT
-    const middle = input(t + DT / 2)
-    const next = input((i + 1) * DT)
-    const k1 = derivative(t, ground, y, i >= 0)
-    const k2 = derivative(t, middle, advance(y, k1, DT / 2))
-    const k3 = derivative(t, middle, advance(y, k2, DT / 2))
-    const k4 = derivative(t, next, advance(y, k3, DT))
-    for (let j = 0; j < 4; j++) y[j] += (DT * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])) / 6
+  const y: State = [0, 0, 0, 0, 0, 0, 0, 0]
+  const nFrames = Math.round(seconds / DT)
+  const fromFrame = -Math.round(settle / DT)
+  const totalStart = fromFrame * SUB_STEPS
+  const totalEnd = nFrames * SUB_STEPS
+  let ground = input(totalStart * SUB_DT)
+
+  for (let step = totalStart; step < totalEnd; step += 1) {
+    const t = step * SUB_DT
+    const middle = input(t + SUB_DT / 2)
+    const next = input((step + 1) * SUB_DT)
+    const sample = step >= 0 && step % SUB_STEPS === 0
+    const k1 = derivative(t, ground, y, sample)
+    const k2 = derivative(t, middle, advance(y, k1, SUB_DT / 2))
+    const k3 = derivative(t, middle, advance(y, k2, SUB_DT / 2))
+    const k4 = derivative(t, next, advance(y, k3, SUB_DT))
+    for (let j = 0; j < 8; j += 1) {
+      y[j] += (SUB_DT * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])) / 6
+    }
     ground = next
   }
-  derivative(n * DT, ground, y, true)
+
+  derivative(nFrames * DT, ground, y, true)
   return frames
 }
 

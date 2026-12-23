@@ -3,7 +3,7 @@
   "schemaVersion": "1.0.0",
   "platformId": "zn6-zc6",
   "currency": "AUD",
-  "lastVerifiedDate": "2026-12-22",
+  "lastVerifiedDate": "2026-12-23",
   "kits": [
     {
       "id": "tein-flex-z",
@@ -17,6 +17,7 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.38,
       "defaultZetaRear": 0.36,
+      "damperProfile": "oem-twin-tube",
       "bumpStopLengthFrontMm": 45,
       "bumpStopLengthRearMm": 45,
       "packerFrontMm": 0,
@@ -45,6 +46,9 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.34,
       "defaultZetaRear": 0.36,
+      "damperProfile": "oem-twin-tube",
+      "shockBumpTravelFrontMm": 95,
+      "shockBumpTravelRearMm": 88,
       "bumpStopLengthFrontMm": 50,
       "bumpStopLengthRearMm": 50,
       "packerFrontMm": 0,
@@ -59,7 +63,7 @@
       "includesCamberTops": false,
       "priceAud": 2590,
       "recommendedModes": ["fast-road"],
-      "notes": "Stainless inox-line twin-tube street coilover (~4.1 / 5.1 kgf/mm) with fixed factory damping. Reuses OEM top mounts."
+      "notes": "Shortened stainless inox-line twin-tube street coilover (~4.1 / 5.1 kgf/mm) with fixed factory damping engineered for 20-50 mm lowering. Reuses OEM top mounts."
     },
     {
       "id": "tein-mono-racing",
@@ -73,6 +77,7 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.56,
       "defaultZetaRear": 0.54,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 40,
       "bumpStopLengthRearMm": 40,
       "packerFrontMm": 5,
@@ -101,6 +106,7 @@
       "springRateType": "custom-typical",
       "defaultZetaFront": 0.42,
       "defaultZetaRear": 0.44,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 45,
       "bumpStopLengthRearMm": 45,
       "packerFrontMm": 0,
@@ -129,6 +135,7 @@
       "springRateType": "custom-typical",
       "defaultZetaFront": 0.54,
       "defaultZetaRear": 0.54,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 42,
       "bumpStopLengthRearMm": 42,
       "packerFrontMm": 0,
@@ -157,6 +164,7 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.36,
       "defaultZetaRear": 0.38,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 45,
       "bumpStopLengthRearMm": 45,
       "packerFrontMm": 0,
@@ -185,6 +193,7 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.42,
       "defaultZetaRear": 0.42,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 45,
       "bumpStopLengthRearMm": 45,
       "packerFrontMm": 0,
@@ -213,6 +222,7 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.48,
       "defaultZetaRear": 0.48,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 42,
       "bumpStopLengthRearMm": 42,
       "packerFrontMm": 0,
@@ -241,6 +251,7 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.46,
       "defaultZetaRear": 0.46,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 42,
       "bumpStopLengthRearMm": 42,
       "packerFrontMm": 0,
@@ -269,6 +280,9 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.40,
       "defaultZetaRear": 0.42,
+      "damperProfile": "digressive-monotube",
+      "shockBumpTravelFrontMm": 95,
+      "shockBumpTravelRearMm": 88,
       "bumpStopLengthFrontMm": 48,
       "bumpStopLengthRearMm": 48,
       "packerFrontMm": 0,
@@ -283,7 +297,7 @@
       "includesCamberTops": false,
       "priceAud": 4590,
       "recommendedModes": ["fast-road", "tarmac-rally"],
-      "notes": "2-way independently adjustable inox twin-tube (16-click rebound / 12-click LSC). Current revision runs street-compliant 40 / 50 N/mm rates."
+      "notes": "Shortened-housing 2-way independently adjustable inox twin-tube (16-click TVR-A rebound / 12-click TVC-A LSC with high-speed blow-off). Current revision runs street-compliant 40 / 50 N/mm rates."
     },
     {
       "id": "kw-v3-clubsport",
@@ -297,6 +311,9 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.56,
       "defaultZetaRear": 0.56,
+      "damperProfile": "digressive-monotube",
+      "shockBumpTravelFrontMm": 90,
+      "shockBumpTravelRearMm": 84,
       "bumpStopLengthFrontMm": 40,
       "bumpStopLengthRearMm": 40,
       "packerFrontMm": 5,
@@ -311,7 +328,7 @@
       "includesCamberTops": true,
       "priceAud": 6849,
       "recommendedModes": ["track"],
-      "notes": "Track-calibrated 2-way coilover (~340 / 400 lb/in linear springs) with aluminium front camber top mounts included."
+      "notes": "Shortened-housing track-calibrated 2-way coilover (~340 / 400 lb/in linear springs) with TVR-A/TVC-A blow-off valving and aluminium front camber top mounts included."
     }
   ]
 }

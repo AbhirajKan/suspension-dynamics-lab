@@ -3,7 +3,7 @@
   "schemaVersion": "1.0.0",
   "platformId": "g87-m2",
   "currency": "AUD",
-  "lastVerifiedDate": "2026-12-22",
+  "lastVerifiedDate": "2026-12-23",
   "kits": [
     {
       "id": "kw-has",
@@ -17,6 +17,7 @@
       "springRateType": "progressive-estimated",
       "defaultZetaFront": 0.32,
       "defaultZetaRear": 0.34,
+      "damperProfile": "oem-twin-tube",
       "bumpStopLengthFrontMm": 64,
       "bumpStopLengthRearMm": 54,
       "packerFrontMm": 0,
@@ -32,7 +33,7 @@
       "includesCamberTops": false,
       "priceAud": 1990,
       "recommendedModes": ["fast-road"],
-      "notes": "Includes shorter KW PUR bump stops (64 mm F / 54 mm R). Progressive rates unpublished; modelled at estimated working linear rate. Drops >15 mm quickly consume OEM damper free travel."
+      "notes": "Includes shorter KW PUR bump stops (64 mm F / 54 mm R) on factory EDC dampers. Progressive rates unpublished; modelled at estimated working linear rate. Drops >15 mm quickly consume OEM damper free travel."
     },
     {
       "id": "bmw-m-performance-has",
@@ -46,6 +47,7 @@
       "springRateType": "progressive-estimated",
       "defaultZetaFront": 0.33,
       "defaultZetaRear": 0.35,
+      "damperProfile": "oem-twin-tube",
       "bumpStopLengthFrontMm": 64,
       "bumpStopLengthRearMm": 54,
       "packerFrontMm": 0,
@@ -61,7 +63,7 @@
       "includesCamberTops": false,
       "priceAud": 2890,
       "recommendedModes": ["fast-road"],
-      "notes": "Manufactured by KW for BMW (parts-only AUD estimate). Conservative 10 mm recommended drop preserves OEM bump-stop engagement balance."
+      "notes": "Manufactured by KW for BMW (parts-only AUD estimate) reusing factory EDC dampers. Conservative 10 mm recommended drop preserves OEM bump-stop engagement balance."
     },
     {
       "id": "kw-v3",
@@ -72,9 +74,12 @@
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 53.0,
       "springRateRearNmm": 140.0,
-      "springRateType": "linear",
+      "springRateType": "progressive-estimated",
       "defaultZetaFront": 0.38,
       "defaultZetaRear": 0.40,
+      "damperProfile": "digressive-monotube",
+      "shockBumpTravelFrontMm": 104,
+      "shockBumpTravelRearMm": 90,
       "bumpStopLengthFrontMm": 55,
       "bumpStopLengthRearMm": 50,
       "packerFrontMm": 0,
@@ -90,7 +95,7 @@
       "includesCamberTops": false,
       "priceAud": 5690,
       "recommendedModes": ["fast-road", "tarmac-rally"],
-      "notes": "2-way adjustable street-focused inox coilover (~301 / 800 lb/in confirmed working rates). Strong flat-ride balance and compliance for bumpy B-roads."
+      "notes": "Shortened-housing 2-way adjustable street-focused inox coilover (TVR-A / TVC-A blow-off valving). Progressive front spring (~53 N/mm working rate) paired with linear 800 lb/in (140 N/mm) divorced rear."
     },
     {
       "id": "ohlins-rt-dfv",
@@ -104,6 +109,7 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.50,
       "defaultZetaRear": 0.48,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 45,
       "bumpStopLengthRearMm": 45,
       "packerFrontMm": 0,
@@ -125,14 +131,15 @@
       "id": "nitron-ntr-r1",
       "brand": "Nitron",
       "kitName": "NTR R1 (Fast Road Spec)",
-      "partNumber": null,
+      "partNumber": "NTCBM029R1",
       "type": "coilover",
       "rearLayoutId": "divorced",
-      "springRateFrontNmm": 80.0,
-      "springRateRearNmm": 160.0,
-      "springRateType": "custom-typical",
-      "defaultZetaFront": 0.45,
-      "defaultZetaRear": 0.45,
+      "springRateFrontNmm": 120.0,
+      "springRateRearNmm": 130.0,
+      "springRateType": "linear",
+      "defaultZetaFront": 0.46,
+      "defaultZetaRear": 0.46,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 45,
       "bumpStopLengthRearMm": 45,
       "packerFrontMm": 0,
@@ -148,7 +155,7 @@
       "includesCamberTops": true,
       "priceAud": 6913,
       "recommendedModes": ["fast-road", "track"],
-      "notes": "1-way combined motorsport-valved monotube with included camber top mounts. Built to order with road or track linear spring specs."
+      "notes": "1-way combined motorsport-valved monotube with included camber top mounts. Published G87 Fast Road divorced rates are 120 / 130 N/mm (true rear option: 70 N/mm; custom Inertia Lab dual-duty spec often runs 120 / 160 N/mm divorced)."
     },
     {
       "id": "bilstein-evo-se",
@@ -162,6 +169,9 @@
       "springRateType": "progressive-estimated",
       "defaultZetaFront": 0.44,
       "defaultZetaRear": 0.44,
+      "damperProfile": "digressive-monotube",
+      "shockBumpTravelFrontMm": 102,
+      "shockBumpTravelRearMm": 88,
       "bumpStopLengthFrontMm": 52,
       "bumpStopLengthRearMm": 48,
       "packerFrontMm": 0,
@@ -177,7 +187,7 @@
       "includesCamberTops": false,
       "priceAud": 9350,
       "recommendedModes": ["fast-road", "track"],
-      "notes": "Complete active coilover retaining OEM cabin damping modes (~488 / 913 lb/in progressive springs). Reuses OEM top mounts."
+      "notes": "Complete shortened-housing active coilover retaining OEM cabin damping modes (488.2 / 912.7 lb/in progressive springs). Reuses OEM top mounts."
     },
     {
       "id": "mcs-2wnr-divorced",
@@ -191,6 +201,7 @@
       "springRateType": "custom-typical",
       "defaultZetaFront": 0.56,
       "defaultZetaRear": 0.54,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 40,
       "bumpStopLengthRearMm": 40,
       "packerFrontMm": 0,
@@ -206,7 +217,7 @@
       "includesCamberTops": true,
       "priceAud": 9500,
       "recommendedModes": ["track"],
-      "notes": "2-way non-remote motorsport dampers serviced locally by Racing Shocks Australia (VIC). Price reflects complete bolt-in build with custom 60 mm springs & camber plates."
+      "notes": "2-way non-remote motorsport dampers with main-piston blow-off valving, serviced locally by Racing Shocks Australia (VIC). Price reflects complete bolt-in build with custom 60 mm springs & camber plates."
     },
     {
       "id": "mcs-2wnr-true-coilover",
@@ -220,6 +231,7 @@
       "springRateType": "custom-typical",
       "defaultZetaFront": 0.62,
       "defaultZetaRear": 0.58,
+      "damperProfile": "digressive-monotube",
       "bumpStopLengthFrontMm": 38,
       "bumpStopLengthRearMm": 38,
       "packerFrontMm": 5,
@@ -249,6 +261,9 @@
       "springRateType": "linear",
       "defaultZetaFront": 0.55,
       "defaultZetaRear": 0.55,
+      "damperProfile": "digressive-monotube",
+      "shockBumpTravelFrontMm": 96,
+      "shockBumpTravelRearMm": 86,
       "bumpStopLengthFrontMm": 45,
       "bumpStopLengthRearMm": 45,
       "packerFrontMm": 0,
@@ -264,7 +279,7 @@
       "includesCamberTops": true,
       "priceAud": 13300,
       "recommendedModes": ["track"],
-      "notes": "3-way independently adjustable (LSC / HSC / Rebound) track-day system with included front camber top mounts and linear motorsport springs."
+      "notes": "Shortened-housing 3-way independently adjustable (LSC / HSC / Rebound) track-day system with included front camber top mounts and linear motorsport springs."
     }
   ]
 }

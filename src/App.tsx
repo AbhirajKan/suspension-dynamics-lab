@@ -232,7 +232,7 @@ export default function App() {
         label: `${i * step}`,
       }))
     }
-    return [0.5, 1, 2, 3, 5, 10].map((hz) => ({
+    return [0.5, 1, 2, 3, 5, 10, 20].map((hz) => ({
       t: (SWEEP.seconds * Math.log(hz / SWEEP.fromHz)) / Math.log(SWEEP.toHz / SWEEP.fromHz),
       label: `${hz}`,
     }))
@@ -568,7 +568,9 @@ export default function App() {
                         reference={refSetup}
                       />
                     )}
-                    {tab === 'damper' && <DamperPanel summary={summary} />}
+                    {tab === 'damper' && (
+                      <DamperPanel setup={shown.setup} summary={summary} reference={refSetup} />
+                    )}
                     {tab === 'frequency' && <FrequencyPanel setup={shown.setup} reference={refSetup} />}
                     {tab === 'impulse' && response && (
                       <ImpulsePanel response={response} reference={refResponse} speedKmh={shown.speed} />
@@ -645,7 +647,8 @@ export default function App() {
       </main>
       <footer>
         <p>
-          A linear-damper half-car model for comparing setups. Wheel hop, roll and grip are not modelled,
+          A 4-DOF half-car model (sprung heave/pitch plus front and rear unsprung masses, unilateral tyre
+          contact, and digressive damper valving). Roll, anti-geometry, and lateral grip are not modelled,
           so confirm changes on the real car.
         </p>
         <p>

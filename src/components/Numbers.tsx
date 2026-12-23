@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { RunSummary } from '../physics/analysis'
+import { wheelHopHz, type RunSummary } from '../physics/analysis'
 import { staticModal, type Modal } from '../physics/staticModal'
 import type { Setup } from '../state/setup'
 
@@ -55,6 +55,17 @@ function Head({ title }: { title: string }) {
 export default function Numbers({ setup, summary, reference }: Props) {
   const modal = staticModal(setup)
   const ref = reference ? staticModal(reference.setup) : null
+  const hop = {
+    front: wheelHopHz(modal.front, setup.front.tyre, setup.front.unsprung),
+    rear: wheelHopHz(modal.rear, setup.rear.tyre, setup.rear.unsprung),
+  }
+  const refHop =
+    ref && reference
+      ? {
+          front: wheelHopHz(ref.front, reference.setup.front.tyre, reference.setup.front.unsprung),
+          rear: wheelHopHz(ref.rear, reference.setup.rear.tyre, reference.setup.rear.unsprung),
+        }
+      : null
   const corner = (
     label: string,
     unit: string,
@@ -83,7 +94,7 @@ export default function Numbers({ setup, summary, reference }: Props) {
       <Cell now={read(summary.rear)} was={reference && read(reference.summary.rear)} digits={digits} />
     </tr>
   )
-  const lifting = Math.min(summary.front.minLoad, summary.rear.minLoad) <= 0
+  const lifting = Math.min(summary.front.minLoad, summary.rear.minLoad) <= 0.001
 
   return (
     <section className="panel numbers" aria-labelledby="numbers-title">
@@ -97,6 +108,13 @@ export default function Numbers({ setup, summary, reference }: Props) {
           <tbody>
             {corner('Ride frequency', 'Hz', 2, (c) => c.hz)}
             {corner('Damped frequency', 'Hz', 2, (c) => c.dampedHz)}
+            <tr>
+              <th scope="row">
+                Wheel-hop frequency <small>Hz</small>
+              </th>
+              <Cell now={hop.front} was={refHop?.front ?? null} digits={1} />
+              <Cell now={hop.rear} was={refHop?.rear ?? null} digits={1} />
+            </tr>
             {corner('Wheel rate', 'N/mm', 1, (c) => c.kw / 1000)}
             {corner('Ride rate with tyre', 'N/mm', 1, (c) => c.kr / 1000)}
             {corner('Damping at the wheel', 'N·s/m', 0, (c) => c.c)}
@@ -111,13 +129,14 @@ export default function Numbers({ setup, summary, reference }: Props) {
               {used('Deepest bump', 'mm', 0, (r) => r.maxBumpMm)}
               {used('Deepest droop', 'mm', 0, (r) => r.maxDroopMm)}
               {used('Time on the stop', '%', 0, (r) => r.stopShare * 100)}
+              {used('Tyre load variation (CPLV)', '% RMS', 1, (r) => r.cplvRms * 100)}
               {used('Lowest tyre load', '%', 0, (r) => r.minLoad * 100)}
             </tbody>
           </table>
           {lifting && (
             <p className="alert">
-              Tyre load reaches zero, so a wheel would leave the road here. The model keeps it in
-              contact, so treat the landing as optimistic.
+              Tyre load reaches 0%, so a wheel briefly leaves the road here (unilateral contact clamped
+              at zero force).
             </p>
           )}
           <dl className="facts">

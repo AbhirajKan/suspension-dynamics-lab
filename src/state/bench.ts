@@ -17,8 +17,8 @@ export const TESTS: Test[] = [
   ...roads
     .filter((road) => road.category === 'road-loop')
     .map((road): Test => ({ id: road.id, name: road.name, kind: 'road', road })),
-  { id: 'heave-sweep', name: 'Heave sweep, 0.5 to 10 Hz', kind: 'sweep', sweep: 'heave' },
-  { id: 'pitch-sweep', name: 'Pitch sweep, 0.5 to 10 Hz', kind: 'sweep', sweep: 'pitch' },
+  { id: 'heave-sweep', name: 'Heave sweep, 0.5 to 20 Hz', kind: 'sweep', sweep: 'heave' },
+  { id: 'pitch-sweep', name: 'Pitch sweep, 0.5 to 20 Hz', kind: 'sweep', sweep: 'pitch' },
 ]
 
 /** Seconds of the same road driven before recording starts, so a lap loops without a step. */
@@ -67,6 +67,7 @@ export const setupSchema = z
     inertia: finite.positive(),
     layout: z.string(),
     full: z.boolean(),
+    valving: z.enum(['oem-twin-tube', 'digressive-monotube', 'linear']),
     front: axleSchema,
     rear: axleSchema,
   })
@@ -108,6 +109,7 @@ const runSchema = z.object({
     frontMinZeta: finite,
     rearMinZeta: finite,
     minLoad: finite,
+    cplvRms: finite.default(0),
     heaveRmsG: finite,
     pitchDeg: finite,
     met: finite,
@@ -134,6 +136,7 @@ export function resultOf(
     frontMinZeta: summary.front.minZeta,
     rearMinZeta: summary.rear.minZeta,
     minLoad: Math.min(summary.front.minLoad, summary.rear.minLoad),
+    cplvRms: Math.max(summary.front.cplvRms, summary.rear.cplvRms),
     heaveRmsG: summary.heaveRmsG,
     pitchDeg: summary.pitchRangeDeg,
     met: ratings.filter((r) => r.status === 'pass').length,

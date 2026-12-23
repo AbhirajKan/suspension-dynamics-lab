@@ -12,6 +12,7 @@ function blend(a: End, b: End, k: number): End {
     wheel: lerp(a.wheel, b.wheel, k),
     wheelVelocity: lerp(a.wheelVelocity, b.wheelVelocity, k),
     force: lerp(a.force, b.force, k),
+    bodyForce: lerp(a.bodyForce, b.bodyForce, k),
     stop: {
       ...near.stop,
       remainingMm: lerp(a.stop.remainingMm, b.stop.remainingMm, k),

@@ -1,6 +1,7 @@
 import type { Kit, Platform } from '../types'
 
 import { PRESETS } from '../physics/bumpStop'
+import type { DamperProfileId } from '../physics/damper'
 
 export type Axle = {
   unsprung: number
@@ -23,6 +24,7 @@ export type Setup = {
   inertia: number
   layout: string
   full: boolean
+  valving: DamperProfileId
   front: Axle
   rear: Axle
 }
@@ -57,6 +59,7 @@ export function defaults(p: Platform): Setup {
     inertia: m.pitchInertiaFactor,
     layout: rear.id,
     full: p.dampers.defaultIsFullBodyCoilover,
+    valving: 'oem-twin-tube',
     front: axle('Front', p.frontSuspension),
     rear: axle('Rear', rear),
   }
@@ -72,6 +75,7 @@ export function loadKit(p: Platform, s: Setup, k: Kit): Setup {
   const next = changeLayout(p, s, k.rearLayoutId)
   const axle = (side: 'Front' | 'Rear', prior: Axle): Axle => ({
     ...prior,
+    strokeMm: k[`shockBumpTravel${side}Mm`] ?? prior.strokeMm,
     spring: k[`springRate${side}Nmm`] ?? prior.spring,
     zeta: k[`defaultZeta${side}`] ?? prior.zeta,
     stopMm: k[`bumpStopLength${side}Mm`] ?? prior.stopMm,
@@ -83,6 +87,7 @@ export function loadKit(p: Platform, s: Setup, k: Kit): Setup {
   return {
     ...next,
     full: k.isFullBodyCoilover ?? next.full,
+    valving: k.damperProfile ?? next.valving,
     front: axle('Front', next.front),
     rear: axle('Rear', next.rear),
   }

@@ -1,9 +1,25 @@
 import type { Setup } from '../state/setup'
+import { linearisedWheelRate } from './damper'
 import type { SweepMode } from './rig'
+import { TYRE_DAMPING } from './solver2dof'
 import { staticModal } from './staticModal'
 import { mmToM, nmmToNm } from './units'
 
-export type GainPoint = { hz: number; front: number; rear: number }
+export type GainPoint = {
+  hz: number
+  /** Sprung body displacement gain over front axle (|z_sf / z_g|). */
+  front: number
+  /** Sprung body displacement gain over rear axle (|z_sr / z_g|). */
+  rear: number
+  /** Unsprung hub displacement gain at front wheel (|z_uf / z_g|). */
+  frontHub: number
+  /** Unsprung hub displacement gain at rear wheel (|z_ur / z_g|). */
+  rearHub: number
+  /** Dimensionless contact-patch tyre load gain at front (|F_tyre / (K_t * z_g)|). */
+  frontTyre: number
+  /** Dimensionless contact-patch tyre load gain at rear (|F_tyre / (K_t * z_g)|). */
+  rearTyre: number
+}
 
 type Complex = [number, number]
 const add = (a: Complex, b: Complex): Complex => [a[0] + b[0], a[1] + b[1]]
@@ -16,8 +32,9 @@ const div = (a: Complex, b: Complex): Complex => {
 }
 
 /**
- * Body movement over each axle per unit of post movement, for the same half-car as the time-domain
- * solver with the bump stops clear. 1 = the body follows the post; below 1 = the post is isolated.
+ * Exact linearised 4-DOF half-car frequency response (sprung heave + pitch + front/rear unsprung
+ * masses with tyre vertical damping) with the bump stops clear. Captures both sprung body modes
+ * (1–2.5 Hz) and unsprung wheel-hop modes (10–15 Hz).
  */
 export function bodyGain(s: Setup, mode: SweepMode, hz: number): GainPoint {
   const { front, rear } = staticModal(s)
@@ -27,27 +44,50 @@ export function bodyGain(s: Setup, mode: SweepMode, hz: number): GainPoint {
   const b = L - a
   const inertia = mass * s.inertia * a * b
   const w = 2 * Math.PI * hz
-  const stiffness = (corner: typeof front, tyreNmm: number): Complex => {
-    const kt = nmmToNm(tyreNmm)
-    return [corner.kr, (w * corner.c * kt) / (kt + corner.kw)]
+  const w2 = w * w
+
+  const corner = (c: typeof front, axle: Setup['front']) => {
+    const kt = nmmToNm(axle.tyre)
+    const cLin = linearisedWheelRate(c.c, s.valving)
+    const zs: Complex = [c.kw, w * cLin]
+    const zt: Complex = [kt, w * TYRE_DAMPING]
+    const denom = add(add(zs, zt), [-w2 * axle.unsprung, 0])
+    const dg = div(mul(zs, zt), denom)
+    const db = div(mul(zs, add(zt, [-w2 * axle.unsprung, 0])), denom)
+    return { kt, zs, zt, denom, dg, db }
   }
-  const df = stiffness(front, s.front.tyre)
-  const dr = stiffness(rear, s.rear.tyre)
+
+  const cf = corner(front, s.front)
+  const cr = corner(rear, s.rear)
   const gr = mode === 'heave' ? 1 : -1
 
-  const m11 = add(add(df, dr), [-w * w * mass, 0])
-  const m12 = sub(scale(df, a), scale(dr, b))
-  const m22 = add(add(scale(df, a * a), scale(dr, b * b)), [-w * w * inertia, 0])
-  const f1 = add(df, scale(dr, gr))
-  const f2 = sub(scale(df, a), scale(dr, b * gr))
+  const m11 = add(add(cf.db, cr.db), [-w2 * mass, 0])
+  const m12 = sub(scale(cf.db, a), scale(cr.db, b))
+  const m22 = add(add(scale(cf.db, a * a), scale(cr.db, b * b)), [-w2 * inertia, 0])
+  const f1 = add(cf.dg, scale(cr.dg, gr))
+  const f2 = sub(scale(cf.dg, a), scale(cr.dg, b * gr))
   const det = sub(mul(m11, m22), mul(m12, m12))
   const z = div(sub(mul(f1, m22), mul(m12, f2)), det)
   const pitch = div(sub(mul(m11, f2), mul(m12, f1)), det)
 
+  const zsf = add(z, scale(pitch, a))
+  const zsr = sub(z, scale(pitch, b))
+  const zgFront: Complex = [1, 0]
+  const zgRear: Complex = [gr, 0]
+
+  const zuf = div(add(mul(cf.zs, zsf), mul(cf.zt, zgFront)), cf.denom)
+  const zur = div(add(mul(cr.zs, zsr), mul(cr.zt, zgRear)), cr.denom)
+  const fTyreF = mul(cf.zt, sub(zgFront, zuf))
+  const fTyreR = mul(cr.zt, sub(zgRear, zur))
+
   return {
     hz,
-    front: Math.hypot(...add(z, scale(pitch, a))),
-    rear: Math.hypot(...sub(z, scale(pitch, b))),
+    front: Math.hypot(...zsf),
+    rear: Math.hypot(...zsr),
+    frontHub: Math.hypot(...zuf),
+    rearHub: Math.hypot(...zur),
+    frontTyre: Math.hypot(...fTyreF) / cf.kt,
+    rearTyre: Math.hypot(...fTyreR) / cr.kt,
   }
 }
 
@@ -55,8 +95,8 @@ export function frequencyResponse(
   s: Setup,
   mode: SweepMode,
   fromHz = 0.4,
-  toHz = 10,
-  count = 160,
+  toHz = 20,
+  count = 200,
 ): GainPoint[] {
   return Array.from({ length: count }, (_, i) =>
     bodyGain(s, mode, fromHz * (toHz / fromHz) ** (i / (count - 1))),

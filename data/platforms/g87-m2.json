@@ -41,7 +41,7 @@
       "oemPackerMm": 0,
       "oemMcuPresetId": "oem-medium",
       "isDefault": true,
-      "notes": "Spring mounts inboard on the lower control arm (MR ~0.64; community estimates 0.57-0.64) while damper & bump stop mount outboard (MR ~0.76). OEM rear bump stop P/N 33536859769 (~60-65 mm)."
+      "notes": "Spring mounts inboard on the lower control arm (MR 0.64 baseline; published measurements and Nitron divorced-vs-true ratios span 0.57-0.64 — see docs/PHYSICS_AUDIT.md) while damper & bump stop mount outboard (MR ~0.76). OEM rear bump stop P/N 33536859769 (~60-65 mm)."
     },
     {
       "id": "true-coilover",
