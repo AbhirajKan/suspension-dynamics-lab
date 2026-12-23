@@ -1,0 +1,89 @@
+{
+  "$schema": "../schemas/platform.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "g87-m2",
+  "make": "BMW",
+  "model": "M2",
+  "chassisCode": "G87",
+  "displayName": "BMW M2 (G87)",
+  "years": "2023-present",
+  "drivetrain": "RWD",
+  "notes": "Modern RWD coupe (~1,725 kg, 52.5/47.5 split, 2,747 mm wheelbase) with Adaptive M Suspension (EDC). Supports factory divorced 5-link rear spring layout or aftermarket true rear coilover conversion.",
+  "massAndDimensions": {
+    "kerbMassKg": 1725,
+    "frontWeightPercent": 52.5,
+    "wheelbaseMm": 2747,
+    "unsprungMassFrontKg": 48.0,
+    "unsprungMassRearKg": 46.0,
+    "pitchInertiaFactor": 0.95
+  },
+  "frontSuspension": {
+    "architecture": "Double-Joint MacPherson Strut",
+    "springMotionRatio": 0.96,
+    "damperMotionRatio": 0.96,
+    "stockShockBumpTravelMm": 90,
+    "oemSpringRateNmm": 33.0,
+    "oemBumpStopLengthMm": 75,
+    "oemPackerMm": 0,
+    "oemMcuPresetId": "oem-medium",
+    "notes": "OEM BMW progressive MCU front bump stop P/N 31338091402 (75 mm). Drops >10-15 mm on OEM dampers rapidly consume free bump travel."
+  },
+  "rearSuspensionLayouts": [
+    {
+      "id": "divorced",
+      "label": "Divorced Spring (OEM 5-Link)",
+      "architecture": "5-Link Divorced Spring & Outboard Damper",
+      "springMotionRatio": 0.64,
+      "damperMotionRatio": 0.76,
+      "stockShockBumpTravelMm": 80,
+      "oemSpringRateNmm": 105.0,
+      "oemBumpStopLengthMm": 62,
+      "oemPackerMm": 0,
+      "oemMcuPresetId": "oem-medium",
+      "isDefault": true,
+      "notes": "Spring mounts inboard on the lower control arm (MR ~0.64; community estimates 0.57-0.64) while damper & bump stop mount outboard (MR ~0.76). OEM rear bump stop P/N 33536859769 (~60-65 mm)."
+    },
+    {
+      "id": "true-coilover",
+      "label": "True Rear Coilover",
+      "architecture": "5-Link Concentric Rear Coilover Conversion",
+      "springMotionRatio": 0.76,
+      "damperMotionRatio": 0.76,
+      "stockShockBumpTravelMm": 80,
+      "oemSpringRateNmm": 74.0,
+      "oemBumpStopLengthMm": 50,
+      "oemPackerMm": 0,
+      "oemMcuPresetId": "firm-track",
+      "isDefault": false,
+      "notes": "Moves rear spring outboard onto the damper body (MR ~0.76). Delivers ~41% higher wheel rate per N/mm than divorced (~0.76^2 / 0.64^2), allowing lighter linear motorsport springs."
+    }
+  ],
+  "dampers": {
+    "hasAdaptiveDampers": true,
+    "adaptiveSystemName": "BMW Adaptive M Suspension (EDC)",
+    "defaultZetaFront": 0.32,
+    "defaultZetaRear": 0.34,
+    "defaultLoweringDropFrontMm": 0,
+    "defaultLoweringDropRearMm": 0,
+    "defaultIsFullBodyCoilover": false
+  },
+  "tyres": {
+    "referenceTyreSizeFront": "275/35R19",
+    "referenceTyreSizeRear": "285/30R20",
+    "defaultTyreRateFrontNmm": 280,
+    "defaultTyreRateRearNmm": 290,
+    "referencePressureKpa": 220
+  },
+  "sliderBounds": {
+    "massKg": { "min": 1450, "max": 2050, "step": 5 },
+    "frontWeightPercent": { "min": 46, "max": 58, "step": 0.5 },
+    "springRateFrontNmm": { "min": 25, "max": 220, "step": 1 },
+    "springRateRearNmm": { "min": 50, "max": 260, "step": 1 },
+    "tyreRateNmm": { "min": 190, "max": 400, "step": 5 },
+    "zeta": { "min": 0.15, "max": 0.90, "step": 0.01 },
+    "bumpStopLengthMm": { "min": 20, "max": 90, "step": 1 },
+    "packerMm": { "min": 0, "max": 40, "step": 1 },
+    "loweringDropMm": { "min": 0, "max": 45, "step": 1 },
+    "mcuStiffnessNmm": { "min": 15, "max": 120, "step": 5 }
+  }
+}

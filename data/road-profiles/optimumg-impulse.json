@@ -1,0 +1,21 @@
+{
+  "$schema": "../schemas/road-profile.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "optimumg-impulse",
+  "name": "OptimumG 2.0s Impulse Bump",
+  "category": "impulse",
+  "description": "Standardised 40 mm haversine bump impulse used for the OptimumG-style 2.0-second front vs. rear phase-convergence chart (rear axle delayed by wheelbase / speed).",
+  "defaultSpeedKmh": 80,
+  "speedRangeKmh": { "min": 30, "max": 200 },
+  "loopable": false,
+  "lengthM": 120,
+  "features": [
+    {
+      "label": "Standardised 40 mm haversine impulse",
+      "type": "haversine-bump",
+      "startM": 2.0,
+      "lengthM": 1.2,
+      "amplitudeMm": 40
+    }
+  ]
+}

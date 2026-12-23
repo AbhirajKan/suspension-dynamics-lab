@@ -1,0 +1,45 @@
+{
+  "$schema": "../schemas/road-profile.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "circuit-kerbs",
+  "name": "Smooth Circuit & Apex Kerbs",
+  "category": "road-loop",
+  "description": "High-speed smooth racetrack straight interrupted by sharp sawtooth apex/exit kerbs and a light braking-zone ripple.",
+  "defaultSpeedKmh": 140,
+  "speedRangeKmh": { "min": 80, "max": 220 },
+  "loopable": true,
+  "lengthM": 200,
+  "features": [
+    {
+      "label": "Braking-zone ripple",
+      "type": "sine-wave",
+      "startM": 18,
+      "lengthM": 16,
+      "amplitudeMm": 8,
+      "cycles": 4
+    },
+    {
+      "label": "Apex sawtooth kerb strike",
+      "type": "kerb-ripple",
+      "startM": 55,
+      "lengthM": 12,
+      "amplitudeMm": 35,
+      "cycles": 6
+    },
+    {
+      "label": "High-speed exit kerb",
+      "type": "kerb-ripple",
+      "startM": 115,
+      "lengthM": 16,
+      "amplitudeMm": 26,
+      "cycles": 8
+    },
+    {
+      "label": "Track surface join",
+      "type": "haversine-bump",
+      "startM": 168,
+      "lengthM": 1.6,
+      "amplitudeMm": 14
+    }
+  ]
+}

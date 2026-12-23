@@ -1,0 +1,75 @@
+{
+  "$schema": "../schemas/platform.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "zn6-zc6",
+  "make": "Toyota / Subaru",
+  "model": "86 / BRZ",
+  "chassisCode": "ZN6 / ZC6",
+  "displayName": "Toyota 86 / Subaru BRZ (ZN6 / ZC6)",
+  "years": "2012-2020",
+  "drivetrain": "RWD",
+  "notes": "Lightweight front-engine RWD coupe. Pre-facelift OEM spring baseline (23 N/mm F / 35 N/mm R). Factory Showa struts are bump-stop active with ~5 mm free shaft travel at stock height.",
+  "massAndDimensions": {
+    "kerbMassKg": 1250,
+    "frontWeightPercent": 53.0,
+    "wheelbaseMm": 2570,
+    "unsprungMassFrontKg": 39.0,
+    "unsprungMassRearKg": 37.0,
+    "pitchInertiaFactor": 0.92
+  },
+  "frontSuspension": {
+    "architecture": "MacPherson Strut",
+    "springMotionRatio": 0.95,
+    "damperMotionRatio": 0.95,
+    "stockShockBumpTravelMm": 65,
+    "oemSpringRateNmm": 23.0,
+    "oemBumpStopLengthMm": 60,
+    "oemPackerMm": 0,
+    "oemMcuPresetId": "oem-medium",
+    "notes": "OEM Showa twin-tube strut (~150 mm total stroke, ~65 mm bump from static height). OEM progressive MCU bump stop P/N 20321AA201 / SU003-00374 (~60 mm)."
+  },
+  "rearSuspensionLayouts": [
+    {
+      "id": "coilover",
+      "label": "Double-Wishbone Coilover (OEM)",
+      "architecture": "Double-Wishbone / Multi-Link Concentric Coilover",
+      "springMotionRatio": 0.76,
+      "damperMotionRatio": 0.76,
+      "stockShockBumpTravelMm": 58,
+      "oemSpringRateNmm": 35.0,
+      "oemBumpStopLengthMm": 58,
+      "oemPackerMm": 0,
+      "oemMcuPresetId": "oem-medium",
+      "isDefault": true,
+      "notes": "Factory rear spring is concentric with the damper (MR ~0.76). OEM MCU bump stop P/N 20371CA000 (~58 mm)."
+    }
+  ],
+  "dampers": {
+    "hasAdaptiveDampers": false,
+    "adaptiveSystemName": null,
+    "defaultZetaFront": 0.30,
+    "defaultZetaRear": 0.30,
+    "defaultLoweringDropFrontMm": 0,
+    "defaultLoweringDropRearMm": 0,
+    "defaultIsFullBodyCoilover": false
+  },
+  "tyres": {
+    "referenceTyreSizeFront": "215/45R17",
+    "referenceTyreSizeRear": "215/45R17",
+    "defaultTyreRateFrontNmm": 230,
+    "defaultTyreRateRearNmm": 230,
+    "referencePressureKpa": 220
+  },
+  "sliderBounds": {
+    "massKg": { "min": 1000, "max": 1600, "step": 5 },
+    "frontWeightPercent": { "min": 45, "max": 60, "step": 0.5 },
+    "springRateFrontNmm": { "min": 18, "max": 160, "step": 1 },
+    "springRateRearNmm": { "min": 20, "max": 180, "step": 1 },
+    "tyreRateNmm": { "min": 160, "max": 360, "step": 5 },
+    "zeta": { "min": 0.15, "max": 0.90, "step": 0.01 },
+    "bumpStopLengthMm": { "min": 20, "max": 85, "step": 1 },
+    "packerMm": { "min": 0, "max": 40, "step": 1 },
+    "loweringDropMm": { "min": 0, "max": 50, "step": 1 },
+    "mcuStiffnessNmm": { "min": 15, "max": 120, "step": 5 }
+  }
+}

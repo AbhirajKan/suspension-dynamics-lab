@@ -1,0 +1,120 @@
+{
+  "$schema": "../schemas/driving-modes.schema.json",
+  "schemaVersion": "1.0.0",
+  "modes": [
+    {
+      "id": "fast-road",
+      "name": "Fast Road",
+      "shortSummary": "Bumpy B-roads & touring undulations — prioritises flat-ride pitch control, compliance, and bump-stop travel margin.",
+      "typicalSurface": "Undulating Australian B-roads (e.g. Great Ocean Road at 80 km/h)",
+      "priorities": [
+        "Maurice Olley flat-ride pitch sync (rear frequency 8-25% higher than front)",
+        "Compliant ride frequencies that track road undulations without skittering",
+        "Generous free wheel travel before progressive MCU bump-stop contact",
+        "Avoid damping-ratio collapse over mid-corner compressions"
+      ],
+      "defaultRoadProfileId": "great-ocean-road",
+      "referenceSpeedKmh": 80,
+      "targets": {
+        "frontFrequencyHz": { "min": 1.35, "ideal": 1.50, "max": 1.75, "cautionMargin": 0.15 },
+        "rearFrequencyHz": { "min": 1.50, "ideal": 1.70, "max": 1.95, "cautionMargin": 0.15 },
+        "frequencyRatio": { "min": 1.08, "ideal": 1.15, "max": 1.25, "cautionMargin": 0.05 },
+        "zeta": { "min": 0.28, "ideal": 0.35, "max": 0.45, "cautionMargin": 0.05 },
+        "minFreeWheelBumpTravelMm": 25,
+        "cautionFreeWheelBumpTravelMm": 15,
+        "minSafeEffectiveZeta": 0.20,
+        "cautionEffectiveZeta": 0.24,
+        "flatRidePreferred": true
+      },
+      "recommendedBaseline": {
+        "targetFrontFrequencyHz": 1.50,
+        "targetRearFrequencyHz": 1.72,
+        "targetZetaFront": 0.34,
+        "targetZetaRear": 0.36,
+        "targetMcuPresetId": "soft-street",
+        "targetPackerMm": 0
+      },
+      "feedbackCopy": {
+        "passSummary": "Well balanced for bumpy B-roads with flat-ride pitch control and healthy bump-stop travel margin.",
+        "cautionSummary": "Usable on fast roads, though one or more metrics sit near the edge of ideal compliance or flat-ride sync.",
+        "warningSummary": "Setup risks harsh pitching, bottoming, or bump-stop kick on undulating road surfaces."
+      }
+    },
+    {
+      "id": "track",
+      "name": "Track",
+      "shortSummary": "Smooth circuits & kerbs — prioritises higher ride frequencies, roll/dive platform support, and optional packer tuning.",
+      "typicalSurface": "Smooth race circuits with sharp apex/exit kerbs (e.g. Phillip Island / Sydney Motorsport Park at 140 km/h)",
+      "priorities": [
+        "Higher undamped ride frequencies (1.9-2.6 Hz) for aerodynamic & braking platform control",
+        "Firmer damping ratios (zeta 0.45-0.75) to arrest transient pitch & roll rapidly",
+        "Front-biased or neutral frequency balance acceptable (OptimumG high-damping regime)",
+        "Intentional progressive MCU bump-stop or packer engagement tolerated under peak load"
+      ],
+      "defaultRoadProfileId": "circuit-kerbs",
+      "referenceSpeedKmh": 140,
+      "targets": {
+        "frontFrequencyHz": { "min": 1.90, "ideal": 2.20, "max": 2.60, "cautionMargin": 0.20 },
+        "rearFrequencyHz": { "min": 1.80, "ideal": 2.10, "max": 2.50, "cautionMargin": 0.20 },
+        "frequencyRatio": { "min": 0.85, "ideal": 0.96, "max": 1.10, "cautionMargin": 0.05 },
+        "zeta": { "min": 0.45, "ideal": 0.60, "max": 0.75, "cautionMargin": 0.08 },
+        "minFreeWheelBumpTravelMm": 15,
+        "cautionFreeWheelBumpTravelMm": 8,
+        "minSafeEffectiveZeta": 0.16,
+        "cautionEffectiveZeta": 0.20,
+        "flatRidePreferred": false
+      },
+      "recommendedBaseline": {
+        "targetFrontFrequencyHz": 2.20,
+        "targetRearFrequencyHz": 2.10,
+        "targetZetaFront": 0.58,
+        "targetZetaRear": 0.55,
+        "targetMcuPresetId": "firm-track",
+        "targetPackerMm": 5
+      },
+      "feedbackCopy": {
+        "passSummary": "Strong circuit platform support with appropriate frequency band and transient damping control.",
+        "cautionSummary": "Workable for track days, though frequency stiffness or damping sits slightly outside optimal circuit targets.",
+        "warningSummary": "Setup is either too soft for crisp circuit support or suffers excessive damping-ratio collapse over kerbs."
+      }
+    },
+    {
+      "id": "tarmac-rally",
+      "name": "Tarmac Rally",
+      "shortSummary": "Broken asphalt, crests, and compression dips — prioritises usable stroke, energy absorption, and zero bump-stop kick.",
+      "typicalSurface": "Broken mountain tarmac, crests, and heavy compression dips (e.g. Targa stages at 110 km/h)",
+      "priorities": [
+        "Maximum usable wheel stroke before MCU densification",
+        "Compliant ride frequencies that keep tyres loaded over broken asphalt and crests",
+        "Strict floor on effective damping ratio (zeta_eff >= 0.24) to prevent mid-corner bump-stop kick",
+        "Controlled flat-ride pitch recovery landing off crests"
+      ],
+      "defaultRoadProfileId": "tarmac-rally",
+      "referenceSpeedKmh": 110,
+      "targets": {
+        "frontFrequencyHz": { "min": 1.30, "ideal": 1.50, "max": 1.70, "cautionMargin": 0.15 },
+        "rearFrequencyHz": { "min": 1.45, "ideal": 1.65, "max": 1.90, "cautionMargin": 0.15 },
+        "frequencyRatio": { "min": 1.05, "ideal": 1.12, "max": 1.22, "cautionMargin": 0.05 },
+        "zeta": { "min": 0.35, "ideal": 0.45, "max": 0.55, "cautionMargin": 0.06 },
+        "minFreeWheelBumpTravelMm": 35,
+        "cautionFreeWheelBumpTravelMm": 25,
+        "minSafeEffectiveZeta": 0.24,
+        "cautionEffectiveZeta": 0.28,
+        "flatRidePreferred": true
+      },
+      "recommendedBaseline": {
+        "targetFrontFrequencyHz": 1.48,
+        "targetRearFrequencyHz": 1.66,
+        "targetZetaFront": 0.44,
+        "targetZetaRear": 0.46,
+        "targetMcuPresetId": "soft-street",
+        "targetPackerMm": 0
+      },
+      "feedbackCopy": {
+        "passSummary": "High-stroke, compliant rally calibration with strong protection against compression-dip bump-stop kick.",
+        "cautionSummary": "Capable on rough tarmac, but bump travel margin or damping stability over big dips is borderline.",
+        "warningSummary": "High risk of bottoming out or suffering violent bump-stop kick on crests and broken asphalt."
+      }
+    }
+  ]
+}
