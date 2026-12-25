@@ -1,4 +1,4 @@
-import type { Axle, Setup } from '../state/setup'
+import { keepDampers, type Axle, type Setup } from '../state/setup'
 import type { Mode, Platform } from '../types'
 import type { Frame } from './solver2dof'
 import { PRESETS, freeShock } from './bumpStop'
@@ -200,12 +200,6 @@ function inverseSpringRate(
   return clamp(springRate, bounds.min, bounds.max)
 }
 
-function staticHz(mass: number, spring: number, axle: Axle): number {
-  const wheelRate = spring * axle.springMR * axle.springMR
-  const rideRate = (wheelRate * axle.tyre) / (wheelRate + axle.tyre)
-  return Math.sqrt((rideRate * 1000) / mass) / (2 * Math.PI)
-}
-
 export function evaluate(s: Setup, m: Mode, frames: Frame[]): Rating[] {
   const modal = staticModal(s)
   const targets = m.targets
@@ -218,8 +212,7 @@ export function evaluate(s: Setup, m: Mode, frames: Frame[]): Rating[] {
   ]
 
   for (const side of ['front', 'rear'] as const) {
-    const axle = s[side]
-    const freeMm = (freeShock(axle, s.full) * 1000) / axle.damperMR
+    const freeMm = modal[side].freeMm
     ratings.push(
       floorRating(
         `${side}-free`,
@@ -251,16 +244,6 @@ export function evaluate(s: Setup, m: Mode, frames: Frame[]): Rating[] {
   return ratings
 }
 
-function snap(
-  value: number,
-  { min, max, step }: Platform['sliderBounds']['massKg'],
-  up = false,
-): number {
-  const steps = (value - min) / step
-  const rounded = min + (up ? Math.ceil(steps - 1e-9) : Math.round(steps)) * step
-  return Number(clamp(rounded, min, max).toFixed(4))
-}
-
 /** Removes packers, then ride-height drop, then stop length until the free-travel target is met. */
 function freeTravelFix(p: Platform, s: Setup, m: Mode, side: Side): Fix | null {
   const b = p.sliderBounds
@@ -274,7 +257,7 @@ function freeTravelFix(p: Platform, s: Setup, m: Mode, side: Side): Fix | null {
     const next = Math.max(b.packerMm.min, axle.packerMm - Math.ceil(short))
     short -= axle.packerMm - next
     axle.packerMm = next
-    steps.push(next === 0 ? 'remove the packers' : `cut packers to ${next} mm`)
+    steps.push(next === 0 ? 'remove the packers' : `model packers at ${next} mm`)
   }
   if (short > 0 && !s.full && axle.dropMm > b.loweringDropMm.min) {
     const next = Math.max(b.loweringDropMm.min, axle.dropMm - Math.ceil(short / axle.damperMR))
@@ -286,7 +269,7 @@ function freeTravelFix(p: Platform, s: Setup, m: Mode, side: Side): Fix | null {
     const next = Math.max(b.bumpStopLengthMm.min, Math.floor(axle.stopMm - short))
     short -= axle.stopMm - next
     axle.stopMm = next
-    steps.push(`fit a ${next} mm stop`)
+    steps.push(`model a ${next} mm stop`)
   }
   if (!steps.length) return null
   const text = steps.join(', ')
@@ -296,96 +279,87 @@ function freeTravelFix(p: Platform, s: Setup, m: Mode, side: Side): Fix | null {
   }
 }
 
-/** One concrete change per missed target, using the ideal value where the target is a band. */
-export function advise(p: Platform, s: Setup, m: Mode, rating: Rating): Fix | null {
-  if (rating.status === 'pass') return null
-  const b = p.sliderBounds
-  const modal = staticModal(s)
-  const springFix = (side: Side, hz: number, name: string): Fix | null => {
-    const bounds = side === 'front' ? b.springRateFrontNmm : b.springRateRearNmm
-    const spring = snap(inverseSpringRate(modal[side].mass, hz, s[side], bounds), bounds)
-    if (spring === s[side].spring) return null
-    const reached = Math.abs(staticHz(modal[side].mass, spring, s[side]) - hz) < 0.03
+/** All frequency rows use the same coupled pair. A single edit cannot offer conflicting rates. */
+export function advise(p: Platform, s: Setup, m: Mode, rating: Rating, hold = true): Fix | null {
+  if (rating.status === 'pass' || rating.id.endsWith('min-zeta')) return null
+  if (rating.id === 'ratio' || rating.id.endsWith('-hz')) {
+    const pair = springPair(p, s, m)
+    const next = hold ? keepDampers(s, pair) : pair
+    if (next.front.spring === s.front.spring && next.rear.spring === s.rear.spring) return null
+    const hit = evaluate(next, m, []).find((r) => r.id === rating.id)?.status === 'pass'
     return {
-      text: `${name} spring to ${spring} N/mm${reached ? '' : ' (still short of target)'}`,
-      next: { ...s, [side]: { ...s[side], spring } },
+      text: `Test pair ${next.front.spring.toFixed(1)} / ${next.rear.spring.toFixed(1)} N/mm${hit ? '' : ' (still short of target)'}`,
+      next,
     }
   }
+  const side = rating.id.startsWith('front') ? 'front' : 'rear'
+  if (rating.id.endsWith('free')) return freeTravelFix(p, s, m, side)
+  const zeta = m.targets.zeta.ideal
+  return {
+    text: `Re-valve ${side} to ζ ${zeta.toFixed(2)}`,
+    next: { ...s, [side]: { ...s[side], zeta } },
+  }
+}
 
-  switch (rating.id) {
-    case 'front-hz':
-      return springFix('front', m.targets.frontFrequencyHz.ideal, 'Front')
-    case 'rear-hz':
-      return springFix('rear', m.targets.rearFrequencyHz.ideal, 'Rear')
-    case 'ratio': {
-      const { ideal } = m.targets.frequencyRatio
-      const rear = springFix('rear', modal.front.hz * ideal, 'Rear')
-      if (rear && !rear.text.includes('still short')) return rear
-      return springFix('front', modal.rear.hz / ideal, 'Front') ?? rear
-    }
-    case 'front-zeta':
-    case 'rear-zeta': {
-      const side = rating.id === 'front-zeta' ? 'front' : 'rear'
-      const zeta = snap(m.targets.zeta.ideal, b.zeta)
-      return {
-        text: `${side === 'front' ? 'Front' : 'Rear'} damping to ζ ${zeta.toFixed(2)}`,
-        next: { ...s, [side]: { ...s[side], zeta } },
-      }
-    }
-    case 'front-free':
-      return freeTravelFix(p, s, m, 'front')
-    case 'rear-free':
-      return freeTravelFix(p, s, m, 'rear')
-    case 'front-min-zeta':
-    case 'rear-min-zeta': {
-      const side = rating.id === 'front-min-zeta' ? 'front' : 'rear'
-      const soft = PRESETS['soft-street'].progressive
-      if (s[side].stiffness <= soft) return null
-      return {
-        text: `Try the soft-street stop on the ${side}`,
-        next: { ...s, [side]: { ...s[side], preset: 'soft-street', stiffness: soft } },
-      }
-    }
+function springPair(p: Platform, s: Setup, m: Mode): Setup {
+  const target = m.recommendedBaseline
+  const modal = staticModal(s)
+  const axle = (side: Side, hz: number) => ({
+    ...s[side],
+    spring: inverseSpringRate(
+      modal[side].mass,
+      hz,
+      s[side],
+      side === 'front' ? p.sliderBounds.springRateFrontNmm : p.sliderBounds.springRateRearNmm,
+    ),
+  })
+  return {
+    ...s,
+    front: axle('front', target.targetFrontFrequencyHz),
+    rear: axle('rear', target.targetRearFrequencyHz),
   }
 }
 
 export function baseline(p: Platform, s: Setup, m: Mode): Setup {
   const target = m.recommendedBaseline
-  const zb = p.sliderBounds.zeta
-  const pb = p.sliderBounds.packerMm
-  const packer = clamp(target.targetPackerMm, pb.min, pb.max)
-  const stiffness = PRESETS[target.targetMcuPresetId].progressive
-  const modal = staticModal(s)
-  const frontSpring = inverseSpringRate(
-    modal.front.mass,
-    target.targetFrontFrequencyHz,
-    s.front,
-    p.sliderBounds.springRateFrontNmm,
-  )
-  const rearSpring = inverseSpringRate(
-    modal.rear.mass,
-    target.targetRearFrequencyHz,
-    s.rear,
-    p.sliderBounds.springRateRearNmm,
-  )
-
-  return {
-    ...s,
-    front: {
-      ...s.front,
-      spring: frontSpring,
-      zeta: clamp(target.targetZetaFront, zb.min, zb.max),
-      packerMm: packer,
+  let next = springPair(p, s, m)
+  const b = p.sliderBounds
+  for (const side of ['front', 'rear'] as const) {
+    next[side] = {
+      ...next[side],
+      packerMm: clamp(target.targetPackerMm, b.packerMm.min, b.packerMm.max),
       preset: target.targetMcuPresetId,
-      stiffness,
-    },
-    rear: {
-      ...s.rear,
-      spring: rearSpring,
-      zeta: clamp(target.targetZetaRear, zb.min, zb.max),
-      packerMm: packer,
-      preset: target.targetMcuPresetId,
-      stiffness,
-    },
+      stiffness: PRESETS[target.targetMcuPresetId].progressive,
+    }
+    next = freeTravelFix(p, next, m, side)?.next ?? next
+    // The series ride rate can never exceed the tyre rate, even on the stop.
+    const worst =
+      m.targets.cautionEffectiveZeta * Math.sqrt((next[side].tyre * 1000) / staticModal(next)[side].kr)
+    const desired = side === 'front' ? target.targetZetaFront : target.targetZetaRear
+    next[side].zeta = clamp(
+      Math.max(desired, Math.ceil(worst * 100) / 100),
+      b.zeta.min,
+      Math.min(m.targets.zeta.max, b.zeta.max),
+    )
   }
+  return next
+}
+
+/** Explain the remaining constraint, without claiming no other hardware can solve it. */
+export function limits(ratings: Rating[]) {
+  const reasons = new Set<string>()
+  for (const r of ratings) {
+    if (r.status === 'pass') continue
+    if (r.id.endsWith('free'))
+      reasons.add(
+        `${r.label} needs more damper stroke than this geometry allows within the stop and height limits.`,
+      )
+    else if (r.id.endsWith('min-zeta'))
+      reasons.add(
+        `${r.label} falls to ${r.value} on this test. Stop stiffness overwhelms the baseline damping. Check travel and valving together.`,
+      )
+    else
+      reasons.add(`${r.label} is ${r.value} with the available rates and geometry. Target ${r.target}.`)
+  }
+  return [...reasons]
 }

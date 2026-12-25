@@ -1,4 +1,5 @@
-import { useCallback } from 'react'
+import { staticModal } from '../physics/staticModal'
+import { useMemo, useCallback } from 'react'
 import { drawBody, drawUnderside, drawWheel, tyreSize } from '../draw/car'
 import { drawCoils } from '../draw/strut'
 import { COLORS, SIDE_COLOR } from '../lib/theme'
@@ -263,8 +264,27 @@ function drawInternals(
 }
 
 export default function BenchScene(props: Props) {
-  const { platform, body, setup, playback, paint: colour, road, speedKmh, view, xray, motion } = props
+  const {
+    platform,
+    body,
+    setup: nominal,
+    playback,
+    paint: colour,
+    road,
+    speedKmh,
+    view,
+    xray,
+    motion,
+  } = props
 
+  const setup = useMemo(() => {
+    const modal = staticModal(nominal)
+    const atRest = (side: 'front' | 'rear') => ({
+      ...nominal[side],
+      dropMm: nominal[side].dropMm - modal[side].liftM * 1000,
+    })
+    return { ...nominal, front: atRest('front'), rear: atRest('rear') }
+  }, [nominal])
   const paint = useCallback<Paint>(
     (ctx, width, height, frame, time) => {
       const wheelbase = platform.massAndDimensions.wheelbaseMm
@@ -326,7 +346,7 @@ export default function BenchScene(props: Props) {
           [frontX, 'front', front],
         ] as const) {
           ctx.save()
-          ctx.translate(x, ground - lift(frame[side].ground) - tyre.radius * px)
+          ctx.translate(x, ground - lift(frame[side].height + frame[side].wheel) - tyre.radius * px)
           ctx.scale(px, px)
           drawWheel(
             ctx,
@@ -350,8 +370,8 @@ export default function BenchScene(props: Props) {
         // Exaggerate the internals with the body so struts and wheels stay joined up.
         const shown = {
           ...frame,
-          front: { ...frame.front, wheel: (frame.front.ground - frame.front.height) * motion },
-          rear: { ...frame.rear, wheel: (frame.rear.ground - frame.rear.height) * motion },
+          front: { ...frame.front, wheel: frame.front.wheel * motion },
+          rear: { ...frame.rear, wheel: frame.rear.wheel * motion },
         }
         inBody(() => drawInternals(ctx, wheelbase, setup, shown, [rear.radius, front.radius]))
       }

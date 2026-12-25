@@ -112,9 +112,11 @@ function axleRun(s: Setup, corner: Corner, frames: Frame[], side: Side): AxleRun
       peakBumpMms: out.fast,
       peakReboundMms: out.slow,
       rate,
-      profile: s.valving,
-      peakBumpForceN: Math.abs(damperForceShaft(out.fast / 1000, rate, s.valving)),
-      peakReboundForceN: Math.abs(damperForceShaft(-out.slow / 1000, rate, s.valving)),
+      profile: axle.profile ?? s.valving,
+      peakBumpForceN: Math.abs(damperForceShaft(out.fast / 1000, rate, axle.profile ?? s.valving, axle)),
+      peakReboundForceN: Math.abs(
+        damperForceShaft(-out.slow / 1000, rate, axle.profile ?? s.valving, axle),
+      ),
     },
   }
 }

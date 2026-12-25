@@ -118,7 +118,7 @@ export default function Numbers({ setup, summary, reference }: Props) {
             {corner('Wheel rate', 'N/mm', 1, (c) => c.kw / 1000)}
             {corner('Ride rate with tyre', 'N/mm', 1, (c) => c.kr / 1000)}
             {corner('Damping at the wheel', 'N·s/m', 0, (c) => c.c)}
-            {corner('Static sag', 'mm', 0, (c) => c.sagMm)}
+            {corner('Spring-only sag', 'mm', 0, (c) => c.sagMm)}
             {corner('Sprung mass per corner', 'kg', 0, (c) => c.mass)}
           </tbody>
         </table>
@@ -156,8 +156,10 @@ export default function Numbers({ setup, summary, reference }: Props) {
             </div>
             <div className="full">
               <dt>Olley flat ride, frequency ratio {modal.ratio.toFixed(2)}</dt>
-              <dd>{REGIMES[modal.regime]}</dd>
-              <p>{explain(modal)}</p>
+              <dd>
+                {REGIMES[modal.regime]}
+                <small>{explain(modal)}</small>
+              </dd>
             </div>
           </dl>
         </div>

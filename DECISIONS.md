@@ -13,3 +13,10 @@
 - Add a two-post sweep, frequency response, damper histogram, reference comparison, run log and one-step fixes for missed targets.
 - Fit kits to stock parts, keeping mass, weight split and tyre changes, so the result listed for a kit is the result on the bench.
 - Save the bench and run log in local storage. There is still no server.
+
+## UX audit follow-up
+
+- Use one simulation with a guided stock comparison and a detailed bench. Keep the stock headline independent of pinned instrument references.
+- Pair modes with their configured roads and speeds. Preserve overrides, setup and test provenance in new runs and validated share snapshots.
+- Preserve shaft damping by default and solve for the preloaded resting position. Keep measured roll and camber worksheets separate from the vertical simulation.
+- Run catalogue comparisons in a worker. Label assumed inputs and treat target counts as tuning aids. See [audit follow-up](docs/UX_IMPLEMENTATION.md) for evidence and validation.

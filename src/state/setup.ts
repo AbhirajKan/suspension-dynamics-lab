@@ -1,3 +1,4 @@
+import { staticModal } from '../physics/staticModal'
 import type { Kit, Platform } from '../types'
 
 import { PRESETS } from '../physics/bumpStop'
@@ -11,6 +12,9 @@ export type Axle = {
   spring: number
   tyre: number
   zeta: number
+  profile?: DamperProfileId
+  bumpScale?: number
+  reboundScale?: number
   stopMm: number
   packerMm: number
   dropMm: number
@@ -75,6 +79,9 @@ export function loadKit(p: Platform, s: Setup, k: Kit): Setup {
   const next = changeLayout(p, s, k.rearLayoutId)
   const axle = (side: 'Front' | 'Rear', prior: Axle): Axle => ({
     ...prior,
+    profile: undefined,
+    bumpScale: undefined,
+    reboundScale: undefined,
     strokeMm: k[`shockBumpTravel${side}Mm`] ?? prior.strokeMm,
     spring: k[`springRate${side}Nmm`] ?? prior.spring,
     zeta: k[`defaultZeta${side}`] ?? prior.zeta,
@@ -84,13 +91,20 @@ export function loadKit(p: Platform, s: Setup, k: Kit): Setup {
     preset: k.mcuPresetId ?? prior.preset,
     stiffness: k.mcuPresetId ? PRESETS[k.mcuPresetId].progressive : prior.stiffness,
   })
-  return {
+  const fitted = {
     ...next,
     full: k.isFullBodyCoilover ?? next.full,
     valving: k.damperProfile ?? next.valving,
     front: axle('Front', next.front),
     rear: axle('Rear', next.rear),
   }
+  return k.type === 'springs' || k.type === 'has'
+    ? keepDampers(next, {
+        ...fitted,
+        front: { ...fitted.front, zeta: next.front.zeta },
+        rear: { ...fitted.rear, zeta: next.rear.zeta },
+      })
+    : fitted
 }
 
 /** "BMW M Performance" + "M Performance HAS Kit" reads as one name, not a stutter. */
@@ -106,15 +120,29 @@ export function kitTitle({ brand, kitName }: Pick<Kit, 'brand' | 'kitName'>): st
 /** Fits a kit to a stock car, keeping changes to the car itself (mass, balance and tyres). */
 export function fitKit(p: Platform, s: Setup, k: Kit): Setup {
   const stock = defaults(p)
-  return loadKit(
-    p,
-    {
-      ...stock,
-      massKg: s.massKg,
-      frontPct: s.frontPct,
-      front: { ...stock.front, tyre: s.front.tyre },
-      rear: { ...stock.rear, tyre: s.rear.tyre },
-    },
-    k,
-  )
+  const fitted = loadKit(p, stock, k)
+  return keepDampers(fitted, {
+    ...fitted,
+    massKg: s.massKg,
+    frontPct: s.frontPct,
+    front: { ...fitted.front, tyre: s.front.tyre },
+    rear: { ...fitted.rear, tyre: s.rear.tyre },
+  })
+}
+
+/** Hold the whole shaft force curve, even if the installation ratio changes. */
+export function keepDampers(before: Setup, next: Setup): Setup {
+  const old = staticModal(before)
+  const now = staticModal(next)
+  const adjust = (side: 'front' | 'rear') => {
+    const a = next[side]
+    if (
+      a.zeta !== before[side].zeta ||
+      (old[side].c === now[side].c && a.damperMR === before[side].damperMR)
+    )
+      return a
+    const c = old[side].c * (a.damperMR / before[side].damperMR) ** 2
+    return { ...a, zeta: c / (2 * Math.sqrt(now[side].kr * now[side].mass)) }
+  }
+  return { ...next, front: adjust('front'), rear: adjust('rear') }
 }
