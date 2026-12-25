@@ -1,0 +1,190 @@
+.learn {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 4fr);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  max-width: 73rem;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+.learn h2 {
+  padding-block: 0.75rem;
+  font-size: 1.3rem;
+}
+.learn nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.learn nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 1rem;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.learn nav a:hover {
+  background: var(--well);
+}
+.learn nav a[aria-current] {
+  background: var(--dark);
+  color: #fff;
+  box-shadow: inset 4px 0 var(--signal);
+}
+.learn article {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--face);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font-size: 1.0625rem;
+}
+.learn h3 {
+  font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+  letter-spacing: -0.02em;
+  scroll-margin-block-start: 10rem;
+}
+.learn h4 {
+  font-weight: 700;
+}
+.learn p {
+  max-width: 72ch;
+  margin-top: 0.55rem;
+}
+.learn-lead {
+  font-size: 1.125rem;
+}
+.learn details {
+  margin-block: 0.75rem;
+}
+.learn summary {
+  padding-block: 0.5rem;
+}
+.learn details p {
+  color: var(--ink-2);
+}
+.learn-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(1rem, 2vw, 1.8rem);
+  padding: 1.25rem;
+  margin-block: 1.25rem;
+  align-items: center;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--dark);
+}
+.learn-demo svg {
+  width: 100%;
+  max-width: 25rem;
+  margin-inline: auto;
+}
+.learn-demo text {
+  fill: #f4f8f6;
+  font-size: 17px;
+}
+.learn-demo small {
+  display: block;
+  color: #d1dad4;
+  margin-top: 0.8rem;
+}
+.learn-demo strong {
+  color: var(--signal);
+  float: right;
+}
+.learn-demo input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  --tone: var(--signal);
+}
+.learn-demo input:focus-visible {
+  outline-color: var(--signal);
+}
+.learn-demo dl {
+  border-top: 1px solid #53665c;
+  padding-top: 0.5rem;
+}
+.learn-demo dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+}
+.learn-demo dt {
+  color: #d1dad4;
+}
+.learn-demo dd {
+  font-weight: 700;
+}
+.learn-exercise {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border-inline-start: 4px solid var(--signal);
+  background: var(--well);
+}
+.learn-exercise p {
+  margin-top: 0.25rem;
+}
+.learn-exercise button {
+  flex-shrink: 0;
+}
+.learn-reading {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+}
+.learn-reading a {
+  display: block;
+  width: fit-content;
+  padding-block: 0.4rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.learn-reading svg {
+  display: inline;
+  vertical-align: -0.1em;
+}
+@media (max-width: 920px) {
+  .learn {
+    display: block;
+  }
+  .learn nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .learn nav a {
+    flex: auto;
+    justify-content: center;
+    padding-inline: 0.38rem;
+  }
+  .learn nav a[aria-current] {
+    box-shadow: inset 0 -3px var(--signal);
+  }
+}
+@media (max-width: 680px) {
+  .learn-demo {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.875rem;
+    gap: 0.75rem;
+  }
+  .learn-exercise {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .learn-reading a {
+    min-height: 44px;
+  }
+}
+@media (max-width: 375px) {
+  .learn nav a {
+    padding-inline: 0.2rem;
+    font-size: 0.9375rem;
+  }
+  .learn-demo text {
+    font-size: 18px;
+  }
+}

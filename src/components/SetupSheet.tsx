@@ -1,3 +1,4 @@
+import { Explain } from './Explain'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { PRESETS } from '../physics/bumpStop'
@@ -10,7 +11,15 @@ import type { Platform } from '../types'
 
 type Range = Platform['sliderBounds']['massKg']
 type Field =
-  'spring' | 'tyre' | 'zeta' | 'stopMm' | 'stiffness' | 'packerMm' | 'dropMm' | 'springMR' | 'damperMR'
+  | 'spring'
+  | 'tyre'
+  | 'zeta'
+  | 'stopMm'
+  | 'stiffness'
+  | 'packerMm'
+  | 'dropMm'
+  | 'springMR'
+  | 'damperMR'
 
 function Control({
   label,
@@ -113,6 +122,9 @@ export default function SetupSheet({ platform, setup: s, reference, hold, onHold
     <div className="row">
       <h3>
         {label} <small>{unit}</small>
+        {field === 'spring' && <Explain topic="springs" />}
+        {field === 'zeta' && <Explain topic="dampers" />}
+        {field === 'stopMm' && <Explain topic="travel" />}
       </h3>
       {SIDES.map((side) => (
         <div key={side}>
@@ -253,8 +265,8 @@ export default function SetupSheet({ platform, setup: s, reference, hold, onHold
           </div>
         ))}
         <small>
-          Changing ζ or these factors alters the force curve. Use dyno data to relate factors to adjuster
-          clicks.
+          Changing ζ or these factors alters the force curve. Use dyno data to relate factors to
+          adjuster clicks.
         </small>
       </details>
       <details open>
@@ -322,20 +334,22 @@ export default function SetupSheet({ platform, setup: s, reference, hold, onHold
         </p>
         {row('springMR', 'Spring ratio', 'mm/mm', { min: 0.5, max: 1.1, step: 0.01 }, undefined, 3)}
         {row('damperMR', 'Damper ratio', 'mm/mm', { min: 0.5, max: 1.1, step: 0.01 }, undefined, 3)}
-        <p>Wheel rate = spring rate × spring ratio². Ride rate combines the wheel and tyre in series.</p>
+        <p>
+          Wheel rate = spring rate × spring ratio². Ride rate combines the wheel and tyre in series.
+        </p>
         {SIDES.map((side) => {
           const c = modal[side]
           return (
             <p key={side}>
               <strong>{side === 'front' ? 'Front' : 'Rear'}</strong> · {s[side].spring.toFixed(1)} ×{' '}
-              {s[side].springMR}² = {(c.kw / 1000).toFixed(1)} N/mm. With tyre, √({c.kr.toFixed(0)} N/m ÷{' '}
-              {c.mass.toFixed(1)} kg) ÷ 2π = {c.hz.toFixed(2)} Hz.
+              {s[side].springMR}² = {(c.kw / 1000).toFixed(1)} N/mm. With tyre, √({c.kr.toFixed(0)}{' '}
+              N/m ÷ {c.mass.toFixed(1)} kg) ÷ 2π = {c.hz.toFixed(2)} Hz.
             </p>
           )
         })}
         <p>
-          Nominal ζ = wheel damping ÷ (2 × √(ride rate × sprung mass)). Shaft damping = wheel damping ÷
-          damper ratio².
+          Nominal ζ = wheel damping ÷ (2 × √(ride rate × sprung mass)). Shaft damping = wheel damping
+          ÷ damper ratio².
         </p>
       </details>
     </section>

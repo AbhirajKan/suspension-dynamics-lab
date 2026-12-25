@@ -27,7 +27,11 @@ function MiniCar({ body, wheelbaseMm, paint }: { body: Body; wheelbaseMm: number
   )
 }
 
-type Props = { platform: Platform; paints: Record<string, string>; onPick: (platform: Platform) => void }
+type Props = {
+  platform: Platform
+  paints: Record<string, string>
+  onPick: (platform: Platform) => void
+}
 
 export default function CarPicker({ platform, paints, onPick }: Props) {
   return (
@@ -41,7 +45,9 @@ export default function CarPicker({ platform, paints, onPick }: Props) {
               wheelbaseMm={p.massAndDimensions.wheelbaseMm}
               paint={paints[p.id] ?? body.paints[0]!.hex}
             />
-            <span>{p.displayName}</span>
+            <span>
+              {p.displayName.split(' (')[0]} <small>{p.chassisCode}</small>
+            </span>
           </button>
         )
       })}
