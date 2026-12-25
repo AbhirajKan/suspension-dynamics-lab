@@ -8,6 +8,7 @@ See also:
 - [docs/PHYSICS_SPEC.md](./PHYSICS_SPEC.md) — Complete SI/metric equations, MCU hyperfoam math, 2-DOF RK4 solver, and golden unit-test fixtures.
 - [docs/IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) — Agreed frontend tech stack, `src/` layout, and phased milestones mapped to GitHub Issues `#1`–`#19`.
 - [docs/USER_STORIES.md](./USER_STORIES.md) — Phased epics, user stories, and acceptance criteria.
+- [docs/UX_AUDIT.md](./UX_AUDIT.md) — Persona research, journey maps, and prioritised UX findings.
 
 ---
 

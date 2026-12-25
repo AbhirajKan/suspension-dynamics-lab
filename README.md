@@ -59,6 +59,8 @@ suspension-dynamics-lab/
 │   ├── USER_STORIES.md                # Phased epics, user stories, and acceptance criteria
 │   ├── ARCHITECTURE.md                # Decoupled data, mode, and physics engine blueprint
 │   ├── PHYSICS_SPEC.md                # SI/metric equations, MCU model, RK4 solver, and golden test fixtures
+│   ├── UX_AUDIT.md                    # Persona research, journey maps and prioritised UX findings
+│   ├── ux/                            # Screenshots used by the UX audit
 │   └── IMPLEMENTATION_PLAN.md         # Tech stack, src/ layout, and phased milestones (#1-#19)
 ├── data/
 │   ├── schemas/                       # JSON Schema Draft 2020-12 contracts for all data files
