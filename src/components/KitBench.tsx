@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Kit, Mode, Platform } from '../types'
 import { G } from '../physics/units'
-import { overridden, type Test } from '../state/bench'
+import { overridden, TESTS, type Test } from '../state/bench'
 import { kitTitle, type Setup } from '../state/setup'
 import { catalogue, roadMode, trackMode, type Results } from '../state/catalogue'
 import { modes } from '../data'
+import KitIdentity from './KitIdentity'
+
+const roadName = TESTS.find((t) => t.id === roadMode.defaultRoadProfileId)!.name
+const trackName = TESTS.find((t) => t.id === trackMode.defaultRoadProfileId)!.name
 
 const TYPES: Record<Kit['type'], string> = {
   springs: 'Lowering springs',
@@ -123,21 +127,29 @@ export default function KitBench({
       <header>
         <h2 id="kits-title">Kits for the {platform.displayName}</h2>
         <p>
-          Fast Road runs at {roadMode.referenceSpeedKmh} km/h on the Great Ocean Road profile. Track runs
-          at {trackMode.referenceSpeedKmh} km/h on circuit kerbs. Higher body acceleration can mean a
-          harsher ride. Lower load variation means steadier tyre loads. Targets describe vertical
-          response, not grip.
+          The road score uses {roadName} at {roadMode.referenceSpeedKmh} km/h. The track score uses{' '}
+          {trackName} at {trackMode.referenceSpeedKmh} km/h. Scores count vertical response targets
+          and cannot predict cornering grip.
         </p>
         <details>
-          <summary>Costs, assumptions and road rules</summary>
+          <summary>How to read scores, prices and photos</summary>
+          <p>
+            Higher body acceleration can mean a harsher ride. Lower tyre load variation means steadier
+            vertical loads. The bench score uses your selected mode and test.
+          </p>
+          <p>
+            Links open the maker or supplier in a new tab. Listing photos come from the matching part
+            page. Range photos and examples can show other variants. Suppliers host the images. Confirm
+            fitment and included hardware directly.
+          </p>
           <p>
             Prices are parts estimates in AUD. Add your quote for fitting, alignment, freight and
             certification below. Check individual EDC canceller costs before purchase. EDC means
             electronic damper control.
           </p>
           <p>
-            Check clearance, retained travel, stability control and approval requirements with your state
-            authority. See{' '}
+            Check clearance, usable travel and stability control. Rules vary by region. For Victoria,
+            see{' '}
             <a
               href="https://transport.vic.gov.au/road-and-active-transport/registration-and-licensing/registration/standard-and-non-standard-vehicle-information/vehicle-standards-information/guide-to-modification-for-motor-vehicles"
               target="_blank"
@@ -286,11 +298,10 @@ export default function KitBench({
                 return (
                   <li key={kit.id}>
                     <div className="kit-name">
-                      <h3>{kitTitle(kit)}</h3>
+                      <KitIdentity kit={kit} />
                       <p>
                         {[
                           TYPES[kit.type],
-                          kit.partNumber && `part ${kit.partNumber}`,
                           platform.dampers.hasAdaptiveDampers && EDC[kit.retainsEdc],
                           REVERSE[kit.reversible],
                           kit.includesBumpStops === null
@@ -318,22 +329,19 @@ export default function KitBench({
                         vertical acceleration than stock on the road.
                         {Math.min(r.frontFreeMm, r.rearFreeMm) < 0 && ' Stops compressed at rest.'}
                       </p>
-                      {kit.sources && (
-                        <p>
-                          <strong>
-                            {kit.springRateType === 'published-nominal'
-                              ? 'Published rates, estimated stops'
-                              : 'Illustrative rates and stops'}
-                          </strong>{' '}
-                          · {kit.recommendedDropFrontMm} / {kit.recommendedDropRearMm} mm nominal drop.
-                          Check fitment before purchase.
-                        </p>
-                      )}
-                      {kit.sources?.map((url, i) => (
-                        <a key={url} target="_blank" rel="noreferrer" href={url}>
-                          {i ? 'Damper listing' : 'Spring listing'} ↗{' '}
-                        </a>
-                      ))}
+                      {kit.recommendedDropFrontMm !== undefined &&
+                        kit.recommendedDropRearMm !== undefined && (
+                          <p>
+                            Nominal drop {kit.recommendedDropFrontMm} / {kit.recommendedDropRearMm} mm
+                            (front / rear).
+                            {kit.springRateType === 'published-nominal' &&
+                              ' Published rates, estimated stops.'}
+                            {kit.springRateType === 'progressive-estimated' &&
+                              ' Assumed rates and stops.'}
+                            {kit.springRateType === 'custom-typical' && ' Custom rates assumed.'}
+                          </p>
+                        )}
+                      {kit.fitmentNote && <p className="kit-warning">{kit.fitmentNote}</p>}
                       <details>
                         <summary>Notes &amp; assumptions</summary>
                         <p>{kit.notes}</p>

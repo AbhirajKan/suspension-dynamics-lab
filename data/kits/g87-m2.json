@@ -11,6 +11,17 @@
       "kitName": "Height Adjustable Spring (HAS) Kit",
       "partNumber": "253200EB",
       "type": "has",
+      "sources": [
+        {
+          "label": "BimmerWorld",
+          "url": "https://www.bimmerworld.com/Suspension-Steering/lowering_springs/KW-Height-Adjustable-Spring-Kit-G8X-M3-M4.html",
+          "photo": {
+            "url": "https://www.bimmerworld.com/core/media/media.nl?id=3105313&c=3750282&h=fuh7ieCGdPJAjNAl9oBRQpJWM4yjoGM4VV0tFOc9usvuNAAj",
+            "alt": "KW yellow springs and adjustable spring seats",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 36.0,
       "springRateRearNmm": 115.0,
@@ -41,6 +52,17 @@
       "kitName": "M Performance HAS Kit",
       "partNumber": "31305A2D979",
       "type": "has",
+      "sources": [
+        {
+          "label": "BimmerWorld",
+          "url": "https://www.bimmerworld.com/Suspension-Steering/lowering_springs/M-Performance-Adj-Sport-Spring-Set-G80-M3-G82-M4.html",
+          "photo": {
+            "url": "https://www.bimmerworld.com/core/media/media.nl?id=5208808&c=3750282&h=wfnXwH5Cs5T_By3W1OfsUgxGXC6i-Z4VfmAgecWKezCiWqYe",
+            "alt": "BMW red springs, spring seats and bump stops",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 38.0,
       "springRateRearNmm": 118.0,
@@ -71,6 +93,17 @@
       "kitName": "Variant 3 (V3) with EDC Cancel Kit",
       "partNumber": "352200EB",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "European Auto Source",
+          "url": "https://europeanautosource.com/products/kw-suspensions-v3-coilover-kit-bmw-g8x-m2-m3-m4-coupe-sedan",
+          "photo": {
+            "url": "https://europeanautosource.com/cdn/shop/products/KWSuspensions-V3CoiloverKit-BMWG8XM3M41.jpg?v=1665079261&width=320",
+            "alt": "KW V3 front struts, rear dampers and separate rear springs",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 53.0,
       "springRateRearNmm": 140.0,
@@ -103,6 +136,17 @@
       "kitName": "Road & Track DFV",
       "partNumber": "BMS MW00S1",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Öhlins",
+          "url": "https://www.ohlins.com/automotive/road-and-track/bmw-m3-m4-g8x-2wd-2020-set?v=bmw-m2-2023",
+          "photo": {
+            "url": "https://www.ohlins.com/storage/379B2C10D38F30E3892B5FDFE446A48FA44304A126082EC0C91785F8F0FC8D3F/6083a3468b284ed98c953f99e3c6060e/jpg/media/f75e308bbcd54b3cb330888c161692f3/BMS%20MW001S.jpeg?io=yes&optimize=medium&width=840&height=630&fit=bounds&format=jpeg",
+            "alt": "Öhlins front strut, separate rear damper and spring",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 100.0,
       "springRateRearNmm": 190.0,
@@ -133,6 +177,17 @@
       "kitName": "NTR R1 (Fast Road Spec)",
       "partNumber": "NTCBM029R1",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "European Auto Source",
+          "url": "https://europeanautosource.com/products/nitron-ntr-r1-2-way-coilover-suspension-kit-bmw-g87-m2",
+          "photo": {
+            "url": "https://europeanautosource.com/cdn/shop/files/LPRODZOOM_405789_NITRON_R1_KIT_FOR_BMW_G8X_SERIES.png?v=1733262373&width=320",
+            "alt": "Nitron R1 kit with blue springs and adjustable mounts",
+            "caption": "G8X example"
+          }
+        }
+      ],
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 120.0,
       "springRateRearNmm": 130.0,
@@ -155,7 +210,8 @@
       "includesCamberTops": true,
       "priceAud": 6913,
       "recommendedModes": ["fast-road", "track"],
-      "notes": "1-way combined motorsport-valved monotube with included camber top mounts. Published G87 Fast Road divorced rates are 120 / 130 N/mm (true rear option: 70 N/mm; custom Inertia Lab dual-duty spec often runs 120 / 160 N/mm divorced)."
+      "fitmentNote": "Rear rate differs from the linked listing. Check the spring option.",
+      "notes": "1-way combined motorsport-valved monotube with included camber top mounts. The lab uses 120 / 130 N/mm with separate rear springs. European Auto Source lists 685 / 799 lb/in (about 120 / 140 N/mm) for that Fast Road layout. Confirm the supplied rates before comparing."
     },
     {
       "id": "bilstein-evo-se",
@@ -163,6 +219,17 @@
       "kitName": "EVO SE (Active EDC)",
       "partNumber": "49-309119",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "BimmerWorld",
+          "url": "https://www.bimmerworld.com/Suspension-Steering/BMW-Bilstein-Coilover-Kits/Bilstein-EVO-SE-Coilover-Kit-G8X-RWD-with-EDC.html",
+          "photo": {
+            "url": "https://www.bimmerworld.com/core/media/media.nl?id=8030364&c=3750282&h=mtPXiyi4v_qtCcXNUb5ySVJhyKspZ2SuQvhHqstBZw5oBTJI",
+            "alt": "Bilstein EVO SE dampers and springs",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 85.5,
       "springRateRearNmm": 160.0,
@@ -187,7 +254,8 @@
       "includesCamberTops": false,
       "priceAud": 9350,
       "recommendedModes": ["fast-road", "track"],
-      "notes": "Complete shortened-housing active coilover retaining OEM cabin damping modes (488.2 / 912.7 lb/in progressive springs). Reuses OEM top mounts."
+      "fitmentNote": "Simulation drop is below the listed adjustment range.",
+      "notes": "BimmerWorld lists 25–50 mm front and 20–60 mm rear. The lab models 20 / 15 mm to compare vertical response with the other setups. Confirm achievable height, required mounts and clearance before purchase."
     },
     {
       "id": "mcs-2wnr-divorced",
@@ -195,6 +263,17 @@
       "kitName": "2WNR Dual-Duty (Divorced Rear)",
       "partNumber": null,
       "type": "coilover",
+      "sources": [
+        {
+          "label": "MCS 2WNR range",
+          "url": "https://www.motioncontrolsuspension.com/products/2-way-non-remote",
+          "photo": {
+            "url": "https://cdn.prod.website-files.com/68ef603830efe6d44eeb2b80/6920515c82a0d1ca5b3bfe48_2wnr_Nav_img.avif",
+            "alt": "Motion Control Suspension two-way non-remote damper",
+            "caption": "Damper range"
+          }
+        }
+      ],
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 120.0,
       "springRateRearNmm": 160.0,
@@ -225,6 +304,21 @@
       "kitName": "2WNR / 3WRC Track (True Rear Coilover)",
       "partNumber": null,
       "type": "coilover",
+      "sources": [
+        {
+          "label": "BimmerWorld 2WNR",
+          "url": "https://www.bimmerworld.com/Suspension-Steering/Race-Dampers/MCS-2-Way-Non-Remote-Coil-Over-Damper-Set-G8X-M3-M4.html",
+          "photo": {
+            "url": "https://www.bimmerworld.com/core/media/media.nl?id=5383786&c=3750282&h=DDI27LzKp1YdcjwH-AVy-C9c0yaXTqV-QrWENh1AaAlLUMa7",
+            "alt": "MCS front and rear coilover dampers without springs",
+            "caption": "Dampers only"
+          }
+        },
+        {
+          "label": "MCS 3WR range",
+          "url": "https://www.motioncontrolsuspension.com/products/3-way-remote"
+        }
+      ],
       "rearLayoutId": "true-coilover",
       "springRateFrontNmm": 140.0,
       "springRateRearNmm": 123.0,
@@ -247,7 +341,7 @@
       "includesCamberTops": true,
       "priceAud": 10500,
       "recommendedModes": ["track"],
-      "notes": "True rear coilover conversion (MR ~0.76) enabling lighter linear track springs (~800 / 700 lb/in) and easy corner-balancing. Competition hardware; verify local road compliance."
+      "notes": "The linked 2WNR damper set needs springs and mounts. The separate 3WR page describes the remote damper family. The simulated true rear coilover conversion (MR ~0.76) uses lighter linear track springs (~800 / 700 lb/in) and allows corner balancing. Verify local road compliance."
     },
     {
       "id": "kw-v4-clubsport",
@@ -255,6 +349,17 @@
       "kitName": "V4 Clubsport 3-Way",
       "partNumber": "397202EB",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "European Auto Source",
+          "url": "https://europeanautosource.com/products/kw-suspensions-v4-clubsport-3-way-coilover-kit-bmw-g8x-m2-m3-m4-coupe-sedan",
+          "photo": {
+            "url": "https://europeanautosource.com/cdn/shop/products/397202EB_001.jpg?v=1677880343&width=320",
+            "alt": "KW V4 Clubsport kit with adjustable front top mounts",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "divorced",
       "springRateFrontNmm": 70.0,
       "springRateRearNmm": 160.0,

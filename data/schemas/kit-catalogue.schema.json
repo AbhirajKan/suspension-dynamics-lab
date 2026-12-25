@@ -6,6 +6,9 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "platformId", "currency", "lastVerifiedDate", "kits"],
+  "$defs": {
+    "https": { "type": "string", "format": "uri", "pattern": "^https://" }
+  },
   "properties": {
     "$schema": { "type": "string" },
     "schemaVersion": { "type": "string", "const": "1.0.0" },
@@ -67,7 +70,34 @@
           "edcNotes": { "type": "string" },
           "reversible": { "type": "string", "enum": ["yes", "partial", "no"] },
           "includesBumpStops": { "type": ["boolean", "null"] },
-          "sources": { "type": "array", "items": { "type": "string", "pattern": "^https://" } },
+          "fitmentNote": { "type": "string", "minLength": 1 },
+          "sources": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/$defs/https" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["url", "label"],
+                  "properties": {
+                    "url": { "$ref": "#/$defs/https" },
+                    "label": { "type": "string", "minLength": 1 },
+                    "photo": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["url", "alt", "caption"],
+                      "properties": {
+                        "url": { "$ref": "#/$defs/https" },
+                        "alt": { "type": "string", "minLength": 1 },
+                        "caption": { "type": "string", "minLength": 1 }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
           "includesCamberTops": { "type": "boolean" },
           "priceAud": { "type": "number", "exclusiveMinimum": 0 },
           "recommendedModes": {

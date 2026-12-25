@@ -12,7 +12,19 @@
       "partNumber": "SKQ54-G1B00",
       "type": "springs",
       "sources": [
-        "https://www.tein.co.jp/srch/eng_search.php?maker=TOYOTA&carmodel=86&modelyear=default&item=HIGH.TECH&restype=1"
+        {
+          "label": "TEIN fitment",
+          "url": "https://www.tein.co.jp/srch/eng_search.php?maker=TOYOTA&carmodel=86&modelyear=default&item=HIGH.TECH&restype=1"
+        },
+        {
+          "label": "HIGH.TECH range",
+          "url": "https://www.tein.co.jp/en/products/high_tech/",
+          "photo": {
+            "url": "https://www.tein.co.jp/wp/wp-content/uploads/2026/05/htech_products.jpg",
+            "alt": "Gold TEIN lowering springs",
+            "caption": "Range photo"
+          }
+        }
       ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 27.5,
@@ -34,7 +46,19 @@
       "partNumber": "SKSA0-G1B00",
       "type": "springs",
       "sources": [
-        "https://www.tein.co.jp/srch/eng_search.php?maker=TOYOTA&carmodel=86&modelyear=default&item=HIGH.TECH&restype=1"
+        {
+          "label": "TEIN fitment",
+          "url": "https://www.tein.co.jp/srch/eng_search.php?maker=TOYOTA&carmodel=86&modelyear=default&item=HIGH.TECH&restype=1"
+        },
+        {
+          "label": "HIGH.TECH range",
+          "url": "https://www.tein.co.jp/en/products/high_tech/",
+          "photo": {
+            "url": "https://www.tein.co.jp/wp/wp-content/uploads/2026/05/htech_products.jpg",
+            "alt": "Gold TEIN lowering springs",
+            "caption": "Range photo"
+          }
+        }
       ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 29.4,
@@ -56,7 +80,15 @@
       "partNumber": "82105.140",
       "type": "springs",
       "sources": [
-        "https://eibach.com/product/82105.140?epsid=1434"
+        {
+          "label": "Eibach",
+          "url": "https://eibach.com/product/82105.140?epsid=1434",
+          "photo": {
+            "url": "https://eibach.com/storage/img/products/tn/eibach-82105140-brz-1.jpg",
+            "alt": "Eibach Pro-Kit springs and stops",
+            "caption": "Listing photo"
+          }
+        }
       ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 29,
@@ -78,7 +110,15 @@
       "partNumber": "4.10582",
       "type": "springs",
       "sources": [
-        "https://eibach.com/product/4.10582?epsid=1434"
+        {
+          "label": "Eibach",
+          "url": "https://eibach.com/product/4.10582?epsid=1434",
+          "photo": {
+            "url": "https://eibach.com/storage/img/products/tn/eibach-sportline.jpg",
+            "alt": "Red Eibach Sportline springs",
+            "caption": "Range photo"
+          }
+        }
       ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 29,
@@ -100,8 +140,19 @@
       "partNumber": "82105.140",
       "type": "spring-damper",
       "sources": [
-        "https://eibach.com/product/82105.140?epsid=1434",
-        "https://www.racecompengineering.com/products/bilstein-b6-sport-struts-brz-fr-s-86"
+        {
+          "label": "Eibach springs",
+          "url": "https://eibach.com/product/82105.140?epsid=1434",
+          "photo": {
+            "url": "https://eibach.com/storage/img/products/tn/eibach-82105140-brz-1.jpg",
+            "alt": "Eibach Pro-Kit springs and stops",
+            "caption": "Spring kit only"
+          }
+        },
+        {
+          "label": "B6 at Racecomp Engineering",
+          "url": "https://www.racecompengineering.com/products/bilstein-b6-sport-struts-brz-fr-s-86"
+        }
       ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 29,
@@ -117,7 +168,8 @@
       "reversible": "yes",
       "includesBumpStops": null,
       "priceAud": 2161,
-      "notes": "US BRZ listing. The nominal drop is from Eibach. To isolate height, assume the same illustrative working rates for both springs (about 25% above stock), stock travel and stock stops. Check supplied stops and installation instructions. Separate parts, not a manufacturer package. Confirm compatibility and travel with the installer. Assumes digressive damping at ζ 0.40, without measured B6 curves. AUD estimate uses USD 395 + 999 at 1.55 AUD/USD."
+      "fitmentNote": "Separate purchases. Confirm damper and spring compatibility.",
+      "notes": "US BRZ listing. The nominal drop is from Eibach. To isolate height, assume the same illustrative working rates for both springs (about 25% above stock), stock travel and stock stops. Check supplied stops and installation instructions. Confirm travel with the installer. Assumes digressive damping at ζ 0.40, without measured B6 curves. AUD estimate uses USD 395 + 999 at 1.55 AUD/USD."
     },
     {
       "id": "tein-flex-z",
@@ -125,6 +177,21 @@
       "kitName": "Flex Z",
       "partNumber": "VSTD8-C1SS4",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "TEIN fitment",
+          "url": "https://www.tein.co.jp/srch/eng_search.php?maker=TOYOTA&carmodel=86&modelyear=default&item=FLEXZ&restype=1"
+        },
+        {
+          "label": "FLEX Z range",
+          "url": "https://www.tein.com/products/flex_z/",
+          "photo": {
+            "url": "https://www.tein.com/products/img/flz/flz_products.jpg",
+            "alt": "TEIN green FLEX Z coilovers and height adjustment tools",
+            "caption": "Range photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 58.8,
       "springRateRearNmm": 58.8,
@@ -154,6 +221,17 @@
       "kitName": "Variant 1 (V1)",
       "partNumber": "10258004",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Subimods",
+          "url": "https://subimods.com/products/kw-variant-1-coilover-kit-2013-2020-brz-frs-86",
+          "photo": {
+            "url": "https://subimods.com/cdn/shop/products/kw-variant-1-coilover-kit-2013-2021-brz-frs-86-10258004-458419_1200x1200.jpg?v=1644322875&width=320",
+            "alt": "KW V1 front and rear coilovers",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 40.0,
       "springRateRearNmm": 50.0,
@@ -185,6 +263,21 @@
       "kitName": "Mono Racing",
       "partNumber": "VSTD8-K1LS1",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "TEIN fitment",
+          "url": "https://www.tein.co.jp/srch/eng_search.php?maker=TOYOTA&carmodel=86&modelyear=default&item=MONORACING&restype=1"
+        },
+        {
+          "label": "MONO RACING range",
+          "url": "https://www.tein.co.jp/en/products/mono_racing/",
+          "photo": {
+            "url": "https://www.tein.co.jp/e/products/img/mrc/MONO_RACING_SUBARU_ZD8_VSAEA-K1LS4.JPG",
+            "alt": "TEIN Mono Racing hardware for the later ZD8 BRZ",
+            "caption": "ZD8 example"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 98.1,
       "springRateRearNmm": 98.1,
@@ -214,6 +307,17 @@
       "kitName": "Hillspec",
       "partNumber": null,
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Shockworks Hillspec",
+          "url": "https://shockworks.com.au/shop/hillspec",
+          "photo": {
+            "url": "https://shockworks.com.au/_next/image?url=%2Fimages%2Fproducts%2Fshoot%2Fhardware-out-of-box.webp&w=384&q=75",
+            "alt": "Shockworks coilovers against a wheel in the workshop",
+            "caption": "Range photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 49.0,
       "springRateRearNmm": 58.8,
@@ -243,6 +347,17 @@
       "kitName": "Clubspec",
       "partNumber": null,
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Shockworks Clubspec",
+          "url": "https://shockworks.com.au/shop/clubspec",
+          "photo": {
+            "url": "https://shockworks.com.au/_next/image?url=%2Fimages%2Fproducts%2Fshoot%2Fhardware-out-of-box.webp&w=384&q=75",
+            "alt": "Shockworks coilovers against a wheel in the workshop",
+            "caption": "Range photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 68.6,
       "springRateRearNmm": 78.5,
@@ -272,6 +387,17 @@
       "kitName": "Pro Comfort",
       "partNumber": null,
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Pro Speed Racing",
+          "url": "https://www.prospeedracing.com.au/products/mca-pro-comfort-coilovers-subaru-brz-zc6",
+          "photo": {
+            "url": "https://www.prospeedracing.com.au/cdn/shop/files/MCA-BRZ-PC.jpg?v=1711072339&width=320",
+            "alt": "MCA dampers with black springs",
+            "caption": "Range photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 49.0,
       "springRateRearNmm": 39.2,
@@ -301,6 +427,12 @@
       "kitName": "Pro Street",
       "partNumber": null,
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Pro Street range at Pro Speed Racing",
+          "url": "https://www.prospeedracing.com.au/search?q=%22MCA+Pro+Street%22"
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 58.8,
       "springRateRearNmm": 44.1,
@@ -322,7 +454,8 @@
       "includesCamberTops": true,
       "priceAud": 3690,
       "recommendedModes": ["fast-road", "tarmac-rally"],
-      "notes": "Dual-duty Australian monotube (6.0 / 4.5 kgf/mm) with front camber tops, camber washers, and local Brisbane rebuild/revalve support."
+      "fitmentNote": "Range link only. No ZN6 or ZC6 listing confirmed.",
+      "notes": "Illustrative 6.0 / 4.5 kgf/mm setup. Ask MCA about current availability and fitment."
     },
     {
       "id": "mca-pro-sport",
@@ -330,6 +463,17 @@
       "kitName": "Pro Sport",
       "partNumber": null,
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Pro Speed Racing",
+          "url": "https://www.prospeedracing.com.au/products/mca-pro-sport-coilovers-subaru-brz-zc6",
+          "photo": {
+            "url": "https://www.prospeedracing.com.au/cdn/shop/files/MCA-BRZ-PS.jpg?v=1711072339&width=320",
+            "alt": "MCA dampers with black springs",
+            "caption": "Range photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 58.8,
       "springRateRearNmm": 49.0,
@@ -359,6 +503,17 @@
       "kitName": "Road & Track DFV",
       "partNumber": "SUS MP21S2",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Öhlins",
+          "url": "https://www.ohlins.com/automotive/road-and-track/subaru-brz-toyota-gt86-gr86-s2?v=toyota-gt86-2013",
+          "photo": {
+            "url": "https://www.ohlins.com/storage/4B8F8DB061FD5822D1A56FEA461FEF89C597B6CC41C97CD6DFD6A5648EAA7BE6/04dacacb8c8440d4aea94ac0f94c4bcc/jpg/media/b009c4921e7648fdb4d89a69b2e81bb7/Toyota_GT86_Subaru_BRZ_1B.jpg",
+            "alt": "Öhlins Road & Track front and rear coilovers for the 86 and BRZ",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 60.0,
       "springRateRearNmm": 60.0,
@@ -388,6 +543,17 @@
       "kitName": "Variant 3 (V3)",
       "partNumber": "35258004",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Subimods",
+          "url": "https://subimods.com/products/kw-variant-3-series-coilover-kit-2013-2016-brz",
+          "photo": {
+            "url": "https://subimods.com/cdn/shop/products/kw-variant-3-series-coilover-kit-2013-2021-brz-35258004-440757_1200x1200.jpg?v=1644322874&width=320",
+            "alt": "KW V3 front and rear coilovers and adjustment tools",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 40.0,
       "springRateRearNmm": 50.0,
@@ -419,6 +585,17 @@
       "kitName": "V3 Clubsport 2-Way",
       "partNumber": "35258804",
       "type": "coilover",
+      "sources": [
+        {
+          "label": "Subimods",
+          "url": "https://subimods.com/products/kw-clubsport-2-way-coilover-kit-w-top-hats-2013-2021-brz",
+          "photo": {
+            "url": "https://subimods.com/cdn/shop/products/kw-clubsport-2-way-coilover-kit-w-top-hats-2013-2021-brz-35258804-512059_1200x800.jpg?v=1649215093&width=320",
+            "alt": "KW Clubsport coilovers and front top mounts",
+            "caption": "Listing photo"
+          }
+        }
+      ],
       "rearLayoutId": "coilover",
       "springRateFrontNmm": 59.5,
       "springRateRearNmm": 70.0,
