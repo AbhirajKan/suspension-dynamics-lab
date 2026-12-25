@@ -8,20 +8,24 @@ Instead of hard-coding one car's geometry into a calculator, the app separates *
 
 Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev`, then open the local URL shown by Vite. Use `npm test` for the physics and state tests and `npm run build` for strict TypeScript checks and the static bundle in `dist/`.
 
+The static build contains directory indexes for all six pages. Serve `dist/` at the site root. For browser regressions, install the development dependencies with `npm ci`, run `npx playwright install chromium` once, then run `npm run test:browser`. Set `CHROMIUM_PATH` to use an installed Chromium executable.
+
 ## Using the bench
 
-On first visit choose a car and **Looks and feel**, **Road and track**, or **Tune in detail**. You can change views without resetting the setup. [UX audit follow-up](docs/UX_IMPLEMENTATION.md) maps the changes, sources, known limitations and next validation steps.
+Choose a car on **Start** and follow **Looks and feel**, **Road and track**, or **Tune in detail**. Use **Start** at any time to change goals while keeping your work. **Start over** resets the selected car, comparison and test after confirmation. The other car, saved runs, shortlists and paint remain. [Design review and page map](docs/GUIDED_LAB.md) explains the decisions and links to the earlier audit.
+
+**Learn** has five [interactive lessons](docs/LEARNING_GUIDE.md) based on the current car. Moving a lesson slider leaves the setup unchanged. The help buttons on the setup sheet explain key terms.
 
 - **Bench:** Pick a car, change the setup sheet, and watch both corners, the car and the data log respond. Each car keeps its own setup. Space plays and pauses, and dragging across the data log scrubs the car.
 - **Tests:** Three road loops, plus heave and pitch sweeps from 0.5 to 20 Hz on a two-post rig. The rig view also works with the roads.
 - **Compare with:** Every instrument shows a reference setup behind the live one. It starts as OEM. Pin the current setup, or choose a kit or a logged run.
 - **Targets:** A mode selects a road and speed, leaving the suspension intact. Manual test changes are flagged. **Load the baseline** tries a simulated parts and damping change. Target ranges cannot establish safety or grip.
-- **Kits:** Shortlist up to three kits for paired road and track results against stock. Each kit also runs on the current bench test. A kit is fitted to stock parts and keeps your mass, weight split and tyre changes.
+- **Kits:** Shortlist up to three kits for paired road and track results against stock. Each kit also runs on the current bench test. A kit is fitted to stock parts and keeps your mass, weight split and tyre changes. [Product sources and photo labels](docs/PRODUCT_SOURCES.md) identify listing evidence, examples and fitment limitations.
 - **Spring sweep:** Try both axles or one at a time at ±1 kgf/mm. Shaft damping stays fixed by default. Use the setup sheet to change valving, ratios or the damping policy.
 - **Share or import:** Copy a setup link or save JSON. A recipient can inspect the test conditions before loading the setup.
 - **Run log:** Keeps up to 100 named runs with their results. Load, compare or export them as CSV.
 
-The current setup and the run log are saved in the browser's local storage only. Movement is drawn at three times scale unless **True movement** is selected; the strut cutaways are always at true scale. Results describe the half-car model in [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md) and are estimates.
+The current setup, shortlists and run log are saved in this browser for this site only. Movement is drawn at three times scale unless **True movement** is selected; the strut cutaways are always at true scale. Results describe the half-car model in [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md) and are estimates.
 
 ---
 
@@ -36,7 +40,7 @@ The current setup and the run log are saved in the browser's local storage only.
 
 ## Target Driving Modes
 
-1. **Fast Road:** Bumpy B-roads (for example, Great Ocean Road 80 km/h undulations). Prioritises flat-ride pitch control, compliance, and bump-stop travel margin.
+1. **Fast Road:** The synthetic **Undulating road** features rolling rises, short bumps and a broad dip over 160 m at 80 km/h. Drag along the profile to pause at any point. Targets favour pitch control, compliance and travel before bump-stop contact.
 2. **Track:** Smooth circuits. Prioritises higher ride frequencies, roll and dive support, and optional packer tuning.
 3. **Tarmac Rally:** Broken asphalt, crests, and compression dips. Prioritises usable stroke, energy absorption, and avoiding damping-ratio collapse ("bump-stop kick").
 
