@@ -111,6 +111,22 @@ export const platformSchema = z
   })
   .strict()
 
+const httpsUrl = z.url({ protocol: /^https$/ })
+const productSource = z
+  .object({
+    label: nonEmptyString,
+    url: httpsUrl,
+    photo: z
+      .object({
+        url: httpsUrl,
+        alt: nonEmptyString,
+        caption: nonEmptyString,
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
+
 export const kitSchema = z
   .object({
     id,
@@ -139,7 +155,16 @@ export const kitSchema = z
     edcNotes: z.string().optional(),
     reversible: z.enum(['yes', 'partial', 'no']),
     includesBumpStops: z.boolean().nullable(),
-    sources: z.array(z.url({ protocol: /^https$/ })).optional(),
+    fitmentNote: nonEmptyString.optional(),
+    // Keep existing v1 catalogues with plain HTTPS links readable.
+    sources: z
+      .array(
+        z.union([
+          productSource,
+          httpsUrl.transform((url) => ({ url, label: new URL(url).hostname, photo: undefined })),
+        ]),
+      )
+      .optional(),
     includesCamberTops: z.boolean().optional(),
     priceAud: positiveNumber,
     recommendedModes: z.array(modeId).optional(),

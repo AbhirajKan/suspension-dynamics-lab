@@ -120,7 +120,10 @@ const runSchema = z.object({
   name: z.string().max(80),
   platformId,
   setup: setupSchema,
-  test: z.string(),
+  // The oldest logs store only this generated label. Preserve speed, results and custom run names.
+  test: z
+    .string()
+    .transform((label) => label.replace('Great Ocean Road (B-Road Undulations), ', 'Undulating road, ')),
   mode: z.string(),
   result: z.object({
     frontHz: finite,

@@ -5,13 +5,13 @@
     {
       "id": "fast-road",
       "name": "Fast Road",
-      "shortSummary": "Bumpy B-roads & touring undulations — prioritises flat-ride pitch control, compliance, and bump-stop travel margin.",
-      "typicalSurface": "Undulating Australian B-roads (e.g. Great Ocean Road at 80 km/h)",
+      "shortSummary": "On a rolling road with short bumps, aim to limit nose-up and nose-down motion while leaving room for the wheels to move.",
+      "typicalSurface": "Undulating road with short bumps and a broad dip, tested at 80 km/h",
       "priorities": [
         "Maurice Olley flat-ride pitch sync (rear frequency 8-25% higher than front)",
         "Compliant ride frequencies that track road undulations without skittering",
         "Generous free wheel travel before progressive MCU bump-stop contact",
-        "Avoid damping-ratio collapse over mid-corner compressions"
+        "Maintain effective damping as the suspension compresses"
       ],
       "defaultRoadProfileId": "great-ocean-road",
       "referenceSpeedKmh": 80,
@@ -35,7 +35,7 @@
         "targetPackerMm": 0
       },
       "feedbackCopy": {
-        "passSummary": "Well balanced for bumpy B-roads with flat-ride pitch control and healthy bump-stop travel margin.",
+        "passSummary": "The setup meets the Fast Road targets for ride frequencies, damping and travel before the bump stops engage.",
         "cautionSummary": "Usable on fast roads, though one or more metrics sit near the edge of ideal compliance or flat-ride sync.",
         "warningSummary": "Setup risks harsh pitching, bottoming, or bump-stop kick on undulating road surfaces."
       }

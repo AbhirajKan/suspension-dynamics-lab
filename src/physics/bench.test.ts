@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { bodyFor, kitsFor, modes, platforms, roads } from '../data'
-import { freshBench, loadBench, saveBench } from '../state/bench'
+import { freshBench, loadBench, loadRuns, resultOf, saveBench, saveRuns } from '../state/bench'
+import { parseSnapshot, serialize } from '../state/share'
 import { defaults, fitKit, kitTitle, loadKit } from '../state/setup'
 import { SIDES, summarise, wheelHopHz } from './analysis'
 import { freeShock } from './bumpStop'
@@ -8,10 +9,49 @@ import { DAMPER_PROFILES, damperForceShaft, dynoCurve } from './damper'
 import { bodyGain, frequencyResponse } from './frequency'
 import { advise, evaluate } from './modeEvaluator'
 import { SWEEP, sweepExcitation, sweepHz } from './rig'
-import { run, simulate, type Excitation } from './solver2dof'
+import { roadExcitation, run, simulate, type Excitation } from './solver2dof'
 import { staticModal } from './staticModal'
 
 const loops = roads.filter((road) => road.loopable)
+
+describe('Undulating road', () => {
+  const road = loops.find((r) => r.id === 'great-ocean-road')!
+
+  it('keeps the original Fast Road surface and speed range', () => {
+    expect(road).toMatchObject({
+      name: 'Undulating road',
+      lengthM: 160,
+      defaultSpeedKmh: 80,
+      speedRangeKmh: { min: 40, max: 130 },
+    })
+    expect(
+      road.features.map((f) => [f.type, f.startM, f.lengthM, f.amplitudeMm, f.cycles ?? null]),
+    ).toEqual([
+      ['sine-wave', 8, 36, 28, 2],
+      ['haversine-bump', 54, 2.4, 32, null],
+      ['haversine-dip', 72, 14, -38, null],
+      ['sine-wave', 96, 32, 24, 3],
+      ['haversine-bump', 138, 1.8, 22, null],
+    ])
+  })
+
+  it('delays each rear input by wheelbase / speed and scales road velocity with speed', () => {
+    const speed = 80 / 3.6
+    const input = roadExcitation(road, 80, 2570)
+    const slower = roadExcitation(road, 40, 2570)
+    for (const x of [12, 54.6, 75, 101, 138.5]) {
+      const front = input(x / speed).front
+      const rear = input((x + 2.57) / speed).rear
+      const slow = slower((2 * x) / speed).front
+      expect(rear.height).toBeCloseTo(front.height, 10)
+      expect(rear.velocity).toBeCloseTo(front.velocity, 10)
+      expect(slow.height).toBeCloseTo(front.height, 10)
+      expect(slow.velocity).toBeCloseTo(front.velocity / 2, 10)
+    }
+    expect(input(55.2 / speed).front.height).toBeCloseTo(0.032, 10)
+    expect(input(79 / speed).front.height).toBeCloseTo(-0.038, 10)
+  })
+})
 
 describe('rig sweep', () => {
   it.each(['heave', 'pitch'] as const)('%s velocity is the derivative of height', (mode) => {
@@ -207,6 +247,33 @@ describe('bench state', () => {
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => store.set(key, value),
+  })
+
+  it('retains the Fast Road ID for shared setups and updates only the generated test label in saved runs', () => {
+    const bench = freshBench()
+    expect(parseSnapshot(serialize(bench))).toMatchObject({
+      modeId: 'fast-road',
+      testId: 'great-ocean-road',
+      speedKmh: 80,
+    })
+    const { platformId } = bench
+    const { setup } = bench.cars[platformId]!
+    const mode = modes.find((m) => m.id === bench.modeId)!
+    const road = roads.find((r) => r.id === bench.testId)!
+    const old = {
+      id: 'original',
+      at: '2026-12-24T10:00:00Z',
+      name: 'My Great Ocean Road run',
+      platformId,
+      setup,
+      test: 'Great Ocean Road (B-Road Undulations), 70 km/h',
+      mode: mode.name,
+      result: resultOf(setup, mode, simulate(setup, road, 70, 1)),
+    }
+    const conditions = { modeId: mode.id, testId: road.id, speedKmh: 70, amplitudeMm: 15 }
+    const saved = [old, { ...old, id: 'with-conditions', conditions }]
+    saveRuns(saved)
+    expect(loadRuns()).toEqual(saved.map((r) => ({ ...r, test: 'Undulating road, 70 km/h' })))
   })
 
   it('round-trips through storage and falls back when what is stored is unusable', () => {

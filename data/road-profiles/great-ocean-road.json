@@ -2,9 +2,9 @@
   "$schema": "../schemas/road-profile.schema.json",
   "schemaVersion": "1.0.0",
   "id": "great-ocean-road",
-  "name": "Great Ocean Road (B-Road Undulations)",
+  "name": "Undulating road",
   "category": "road-loop",
-  "description": "Sweeping coastal B-road undulations, mid-corner frost heaves, and bridge expansion bumps calibrated for 80 km/h flat-ride evaluation.",
+  "description": "A synthetic 160 m loop with rolling rises, short bumps and a broad dip. Change speed to see how quickly the wheels cross each feature.",
   "defaultSpeedKmh": 80,
   "speedRangeKmh": { "min": 40, "max": 130 },
   "loopable": true,
@@ -26,14 +26,14 @@
       "amplitudeMm": 32
     },
     {
-      "label": "Coastal camber dip",
+      "label": "Broad dip",
       "type": "haversine-dip",
       "startM": 72,
       "lengthM": 14,
       "amplitudeMm": -38
     },
     {
-      "label": "Consecutive B-road rollers",
+      "label": "Closely spaced rises and dips",
       "type": "sine-wave",
       "startM": 96,
       "lengthM": 32,

@@ -99,6 +99,10 @@ Implemented in `data/modes/driving-modes.json` for `fast-road`, `track`, and `ta
 
 Implemented in `data/road-profiles/` (`great-ocean-road.json`, `circuit-kerbs.json`, `tarmac-rally.json`, and `optimumg-impulse.json`). Profiles are defined as superimposed analytic elevation features (`haversine-bump`, `haversine-dip`, `sine-wave`, `kerb-ripple`) in `m` / `mm` so the RK4 solver evaluates smooth exact elevation and road velocity at any timestep.
 
+**Fast Road** pairs the **Undulating road** test with 80 km/h. The [original profile](https://github.com/AbhirajKan/suspension-dynamics-lab/blob/2c8032d94009abf7e4e1107e0d05e4affdcec1aa/data/road-profiles/great-ocean-road.json) specifies a synthetic 160 m loop. The repository contains no surveyed elevation trace or calibration reference for a specific route. The legacy ID `great-ocean-road` keeps saved setups, links and runs usable.
+
+Two windowed sine sections (two cycles over 36 m and three over 32 m) mix with two short bumps (+32 mm and +22 mm) and one broad dip (−38 mm). At 80 km/h the first section's 18 m wavelength corresponds to about 1.23 Hz, while the 2.4 m bump passes in 0.108 s. This lets the same run exercise both body motion and response to short inputs. [The solver](../src/physics/solver2dof.ts) evaluates the front at distance `vt`, the rear one wheelbase behind, and vertical road velocity as speed times local slope. Changing speed alters the timing without changing the surface.
+
 ### 2.5 Vehicle Body Schema (`data/schemas/vehicle-body.schema.json`)
 
 Implemented in `data/bodies/<platform-id>.json`. Each file holds a side view as SVG path data in millimetres, with the rear axle at `x = 0`, the ground at `y = 0`, up negative and the car facing right. Layers are tagged by role (glass, seam, lamp and so on), and the drawing code decides how each role is painted. Files also carry overall length and height, overhangs, wheel design, factory paints and photo credits. Every platform must have a body file; the app refuses to start without one. The physics engine never reads these files.
@@ -119,6 +123,10 @@ All internal calculations run in SI units (`kg`, `m`, `N/m`, `s`, `rad/s`) and c
 
 ### Presentation and state
 
+- `src/pages.ts` defines the public paths. Vite emits static directory indexes. `src/lib/navigation.tsx` handles in-page transitions and listens for browser history and fragment changes. See the [page map and reset semantics](GUIDED_LAB.md).
+- `src/App.tsx` owns the active car, references, undo stack, shortlist and runs. It loads the bench, comparison, log and learning views separately. `src/Lab.tsx` connects the live simulation to the controls and charts.
+- `src/state/session.ts` restores the current car to its defaults and validates per-car shortlists against the current catalogues.
+
 - `src/state/bench.ts` runs tests and keeps the bench and run log in local storage, validated with Zod on load. An unreadable bench resets to stock; an unreadable run is dropped on its own.
 - `src/lib/playback.ts` is one clock outside React that drives the scene, both strut cutaways and the data log.
 - `src/draw/` holds the canvas drawing for cars and struts.
@@ -132,4 +140,4 @@ All foundational decisions are now finalized and encoded in `data/` and `docs/`:
 1. **Baseline `ZN6/ZC6` & `G87 M2` Specs:** Finalized in `data/platforms/zn6-zc6.json` and `data/platforms/g87-m2.json` with separate `springMotionRatio` and `damperMotionRatio` fields and golden reference fixtures in `docs/PHYSICS_SPEC.md`.
 2. **Hyperelastic MCU Curve Model:** Adopted a $C^2$-smooth rational-power compressible hyperfoam model (`soft-street`, `oem-medium`, `firm-track` presets + continuous stiffness slider) solved in series with tyre vertical stiffness ($K_t$).
 3. **Kit Catalogue Maintenance:** Separated into `data/kits/<platform-id>.json` with its own JSON schema (`data/schemas/kit-catalogue.schema.json`).
-4. **Frontend Stack:** Pure static client-side **Vite + React 19 + TypeScript (strict) + Tailwind CSS v4 + Zod + Vitest**, using HTML5 `<canvas>` for the 2-DOF car visual and custom SVG for the 2.0-second OptimumG impulse chart.
+4. **Frontend Stack:** Pure static client-side **Vite + React 19 + TypeScript (strict) + Tailwind CSS v4 + Zod + Vitest**, using HTML5 `<canvas>` for the 4-DOF half-car visual and custom SVG for the 2.0-second OptimumG impulse chart.

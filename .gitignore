@@ -24,3 +24,7 @@ build/
 .next/
 .vite/
 coverage/
+
+# Playwright
+/test-results/
+/playwright-report/

@@ -1,3 +1,4 @@
+import { PageLink } from '../lib/navigation'
 import { Download, Trash2 } from 'lucide-react'
 import { platforms } from '../data'
 import { download } from '../lib/download'
@@ -12,6 +13,11 @@ type Props = {
   onRename: (id: string, name: string) => void
   onDelete: (id: string) => void
 }
+
+const metrics = [
+  'Springs', 'Damping ζ', 'Frequency', 'Free travel', 'Lowest ζ', 'Tyre load variation',
+  'Lowest tyre load', 'Body RMS', 'Targets',
+] as const
 
 const when = new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short' })
 const quote = (value: string | number) =>
@@ -80,7 +86,8 @@ export default function RunLog({ runs, onLoad, onReference, onRename, onDelete }
       </header>
       {runs.length === 0 ? (
         <p className="empty">
-          Nothing logged yet. Set the car up on the bench, then choose “Log this run”.
+          Nothing logged yet. Set the car up on the <PageLink to="bench">bench</PageLink>, then choose
+          “Log this run”.
         </p>
       ) : (
         <div className="scroll">
@@ -89,15 +96,7 @@ export default function RunLog({ runs, onLoad, onReference, onRename, onDelete }
               <tr>
                 <th scope="col">Run</th>
                 <th scope="col">Test</th>
-                <th scope="col">Springs</th>
-                <th scope="col">Damping ζ</th>
-                <th scope="col">Frequency</th>
-                <th scope="col">Free travel</th>
-                <th scope="col">Lowest ζ</th>
-                <th scope="col">Tyre load variation</th>
-                <th scope="col">Lowest tyre load</th>
-                <th scope="col">Body RMS</th>
-                <th scope="col">Targets</th>
+                {metrics.map(label => <th key={label} scope="col">{label}</th>)}
                 <th scope="col">
                   <span className="sr">Actions</span>
                 </th>
@@ -126,32 +125,33 @@ export default function RunLog({ runs, onLoad, onReference, onRename, onDelete }
                       {!r.conditions && ' · Setup only'}
                     </small>
                   </td>
-                  <td>
-                    {Number(r.setup.front.spring.toFixed(1))} / {Number(r.setup.rear.spring.toFixed(1))}{' '}
-                    <small>N/mm</small>
+                  <td data-metric={metrics[0]}>
+                    {Number(r.setup.front.spring.toFixed(1))} /{' '}
+                    {Number(r.setup.rear.spring.toFixed(1))} <small>N/mm</small>
                   </td>
-                  <td>
+                  <td data-metric={metrics[1]}>
                     {r.setup.front.zeta.toFixed(2)} / {r.setup.rear.zeta.toFixed(2)}
                   </td>
-                  <td>
+                  <td data-metric={metrics[2]}>
                     {r.result.frontHz.toFixed(2)} / {r.result.rearHz.toFixed(2)} <small>Hz</small>
                   </td>
-                  <td>
-                    {plain(r.result.frontFreeMm, 0)} / {plain(r.result.rearFreeMm, 0)} <small>mm</small>
+                  <td data-metric={metrics[3]}>
+                    {plain(r.result.frontFreeMm, 0)} / {plain(r.result.rearFreeMm, 0)}{' '}
+                    <small>mm</small>
                   </td>
-                  <td>
+                  <td data-metric={metrics[4]}>
                     {r.result.frontMinZeta.toFixed(2)} / {r.result.rearMinZeta.toFixed(2)}
                   </td>
-                  <td>
+                  <td data-metric={metrics[5]}>
                     {r.result.frontCplv !== undefined && r.result.rearCplv !== undefined
                       ? `${(100 * r.result.frontCplv).toFixed(1)} / ${(100 * r.result.rearCplv).toFixed(1)}%`
                       : r.result.cplvRms === undefined
                         ? '—'
                         : `Max ${(100 * r.result.cplvRms).toFixed(1)}%`}
                   </td>
-                  <td>{(r.result.minLoad * 100).toFixed(0)}%</td>
-                  <td>{r.result.heaveRmsG.toFixed(3)} g</td>
-                  <td>
+                  <td data-metric={metrics[6]}>{(r.result.minLoad * 100).toFixed(0)}%</td>
+                  <td data-metric={metrics[7]}>{r.result.heaveRmsG.toFixed(3)} g</td>
+                  <td data-metric={metrics[8]}>
                     <Status status={r.result.status} text={`${r.result.met} of ${r.result.of}`} />
                     <small>{r.mode}</small>
                   </td>

@@ -3,32 +3,72 @@ import { SIDES, type RunSummary } from '../physics/analysis'
 import { staticModal } from '../physics/staticModal'
 import { G } from '../physics/units'
 import type { Setup } from '../state/setup'
-import type { Bench } from '../state/bench'
+import type { ReactNode } from 'react'
+import type { Platform } from '../types'
+import { PageLink } from '../lib/navigation'
 
 const goals = [
-  ['simple', 'Looks and feel', 'Try lowering your car and see how the ride changes.', CarFront],
-  ['compare', 'Road and track', 'Shortlist parts for the daily drive and circuit days.', Gauge],
-  ['detail', 'Tune in detail', 'Change one variable and inspect the traces.', SlidersHorizontal],
+  ['lowering', 'Looks and feel', 'See how lowering affects the ride.', CarFront],
+  ['kits', 'Road and track', 'Compare kits over bumps and kerbs.', Gauge],
+  ['bench', 'Tune in detail', 'Adjust springs and dampers. Log the results.', SlidersHorizontal],
 ] as const
-export function Start({ choose }: { choose: (goal: NonNullable<Bench['goal']>) => void }) {
+
+export function Start({
+  platform,
+  setup,
+  label,
+  picker,
+  reset,
+}: {
+  platform: Platform
+  setup: Setup
+  label: string
+  picker: ReactNode
+  reset: ReactNode
+}) {
   return (
     <section className="intro">
       <p className="eyebrow">Suspension simulator</p>
-      <h2>What do you want to try?</h2>
-      <p>Pick your car above, then start with a goal. You can switch views at any time.</p>
-      {goals.map(([id, title, description, Icon]) => (
-        <button key={id} onClick={() => choose(id)}>
-          <Icon />
-          <span>
-            <strong>{title}</strong>
-            <small>{description}</small>
-          </span>
-          <ArrowRight />
-        </button>
-      ))}
-      <button className="skip" onClick={() => choose('detail')}>
-        Skip to the bench
-      </button>
+      <h2>Choose your car</h2>
+      {picker}
+      <div className="car-details">
+        <p>{label}</p>
+        <dl>
+          <div>
+            <dt>Mass</dt>
+            <dd>{setup.massKg.toLocaleString('en-AU')} kg</dd>
+          </div>
+          <div>
+            <dt>Front weight</dt>
+            <dd>{setup.frontPct}%</dd>
+          </div>
+          <div>
+            <dt>Wheelbase</dt>
+            <dd>{platform.massAndDimensions.wheelbaseMm.toLocaleString('en-AU')} mm</dd>
+          </div>
+        </dl>
+      </div>
+      {reset}
+    </section>
+  )
+}
+
+export function Goals({ compare }: { compare: () => void }) {
+  return (
+    <section className="goals" aria-labelledby="goals-title">
+      <h2 id="goals-title">What do you want to try?</h2>
+      <div>
+        {goals.map(([id, title, description, Icon]) => (
+          <PageLink to={id} key={id} onClick={id === 'kits' ? compare : undefined}>
+            <Icon aria-hidden="true" />
+            <span>
+              <strong>{title}</strong>
+              {description}
+            </span>
+            <ArrowRight aria-hidden="true" />
+          </PageLink>
+        ))}
+      </div>
     </section>
   )
 }
@@ -49,7 +89,8 @@ export function Drop({
       <label htmlFor="lower">
         <strong>Lower both ends</strong>{' '}
         <b>
-          {s.front.dropMm === s.rear.dropMm ? s.front.dropMm : s.front.dropMm + ' / ' + s.rear.dropMm} mm
+          {s.front.dropMm === s.rear.dropMm ? s.front.dropMm : s.front.dropMm + ' / ' + s.rear.dropMm}{' '}
+          mm
         </b>
       </label>
       <input
@@ -147,8 +188,8 @@ export function Outcome({
       )}
       {impossible ? (
         <p>
-          The stops alone would support the entire sprung load. Reduce lowering, packers or stop length
-          before interpreting results.
+          The stops alone would support the entire sprung load. Reduce lowering, packers or stop
+          length before interpreting results.
         </p>
       ) : (
         <>
@@ -164,8 +205,11 @@ export function Outcome({
                       : `Bumps may feel ${more === 'more' ? 'sharper' : 'gentler'} than stock.`}
                 </span>
               </summary>
-              Body acceleration (RMS) · {stock.heaveRmsG.toFixed(3)} → {run.heaveRmsG.toFixed(3)} g. This
-              is a proxy for ride harshness.
+              Body acceleration (RMS) · {stock.heaveRmsG.toFixed(3)} → {run.heaveRmsG.toFixed(3)} g.
+              This is a proxy for ride harshness.{' '}
+              <PageLink to="learn" hash="#road">
+                How speed changes the ride
+              </PageLink>
             </details>
             <details>
               <summary>
@@ -176,8 +220,8 @@ export function Outcome({
                     : `${pitch === 'similar' ? 'Similar' : pitch === 'more' ? 'More' : 'Less'} rocking over bumps ${pitch === 'similar' ? 'to' : 'than'} stock.`}
                 </span>
               </summary>
-              Pitch range · {stock.pitchRangeDeg.toFixed(2)}° → {run.pitchRangeDeg.toFixed(2)}°. Smaller
-              angles mean less rocking.
+              Pitch range · {stock.pitchRangeDeg.toFixed(2)}° → {run.pitchRangeDeg.toFixed(2)}°.
+              Smaller angles mean less rocking.
             </details>
             <details>
               <summary>
@@ -190,17 +234,20 @@ export function Outcome({
               </summary>
               {SIDES.map((side) => (
                 <p key={side}>
-                  {side === 'front' ? 'Front' : 'Rear'} · {m[side].freeMm.toFixed(1)} mm clearance, time
-                  on stop {pct(stock[side].stopShare)} → {pct(run[side].stopShare)}.
+                  {side === 'front' ? 'Front' : 'Rear'} · {m[side].freeMm.toFixed(1)} mm clearance,
+                  time on stop {pct(stock[side].stopShare)} → {pct(run[side].stopShare)}.
                 </p>
               ))}
-              Negative clearance means compression at rest. Figures run from stock to your setup.
+              Negative clearance means compression at rest. Figures run from stock to your setup.{' '}
+              <PageLink to="learn" hash="#travel">
+                Understand free travel
+              </PageLink>
             </details>
           </div>
           {preloaded && (
             <p>
-              Modelled drop after settling · {(setup.front.dropMm - m.front.liftM * 1000).toFixed(1)} mm
-              front / {(setup.rear.dropMm - m.rear.liftM * 1000).toFixed(1)} mm rear.
+              Modelled drop after settling · {(setup.front.dropMm - m.front.liftM * 1000).toFixed(1)}{' '}
+              mm front / {(setup.rear.dropMm - m.rear.liftM * 1000).toFixed(1)} mm rear.
             </p>
           )}
           {lift && (
@@ -209,8 +256,11 @@ export function Outcome({
             </p>
           )}
           <small>
-            Bump stops cushion the end of travel. Some contact is normal. Frequent contact can make bumps
-            feel sharper.
+            Bump stops cushion the end of travel. Some contact is normal. Frequent contact can make
+            bumps feel sharper.{' '}
+            <PageLink to="learn" hash="#travel">
+              Why the gap matters
+            </PageLink>
           </small>
         </>
       )}

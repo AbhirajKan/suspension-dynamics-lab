@@ -1,3 +1,4 @@
+import { PageLink } from '../lib/navigation'
 import { useState } from 'react'
 import { SIDES, type RunSummary } from '../physics/analysis'
 import { rollStiffness, camberAt } from '../physics/roll'
@@ -5,7 +6,10 @@ import { staticModal } from '../physics/staticModal'
 import type { Setup } from '../state/setup'
 
 export default function RollSheet({ setup }: { setup: Setup }) {
-  const [inputs, setInputs] = useState({ front: { track: '', bar: '0' }, rear: { track: '', bar: '0' } })
+  const [inputs, setInputs] = useState({
+    front: { track: '', bar: '0' },
+    rear: { track: '', bar: '0' },
+  })
   const modal = staticModal(setup)
   const stiffness = SIDES.map((side) => {
     const { track, bar } = inputs[side]
@@ -15,7 +19,12 @@ export default function RollSheet({ setup }: { setup: Setup }) {
   return (
     <details className="panel worksheet">
       <summary>Roll stiffness calculator</summary>
-      <p>Enter measured track widths and installed anti-roll bar rates. Zero isolates the springs.</p>
+      <p>
+        Enter measured track widths and installed anti-roll bar rates. Zero isolates the springs.{' '}
+        <PageLink to="learn" hash="#geometry">
+          Roll and camber explained
+        </PageLink>
+      </p>
       <table>
         <thead>
           <tr>
@@ -53,16 +62,19 @@ export default function RollSheet({ setup }: { setup: Setup }) {
           : 'Enter both axles for the front share.'}
       </output>
       <p>
-        Spring contribution = wheel rate (N/m) × track² (m²) ÷ 2 × π/180. Assumes clear stops and rigid
-        tyres. This separate worksheet excludes camber, lateral grip and transient roll. Inputs stay here
-        and do not affect runs.
+        Spring contribution = wheel rate (N/m) × track² (m²) ÷ 2 × π/180. Assumes clear stops and
+        rigid tyres. This separate worksheet excludes camber, lateral grip and transient roll. Inputs
+        stay here and do not affect runs.
       </p>
     </details>
   )
 }
 
 export function CamberSheet({ summary }: { summary: RunSummary }) {
-  const [values, setValues] = useState({ front: { angle: '', gain: '' }, rear: { angle: '', gain: '' } })
+  const [values, setValues] = useState({
+    front: { angle: '', gain: '' },
+    rear: { angle: '', gain: '' },
+  })
   return (
     <details className="panel worksheet">
       <summary>Camber through travel</summary>
@@ -110,8 +122,8 @@ export function CamberSheet({ summary }: { summary: RunSummary }) {
         </tbody>
       </table>
       <small>
-        Linear estimate at this run’s travel extremes, relative to the body. Use only within the measured
-        range. Excludes steering and body roll. Inputs stay in this worksheet.
+        Linear estimate at this run’s travel extremes, relative to the body. Use only within the
+        measured range. Excludes steering and body roll. Inputs stay in this worksheet.
       </small>
     </details>
   )

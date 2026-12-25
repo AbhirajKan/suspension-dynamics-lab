@@ -30,8 +30,8 @@ const font = (size: number, weight = 500) =>
 
 function drawWall(ctx: Ctx, width: number, ground: number, px: number, labelFromMm: number) {
   const g = ctx.createLinearGradient(0, 0, 0, ground)
-  g.addColorStop(0, '#dde2db')
-  g.addColorStop(1, '#eef0ea')
+  g.addColorStop(0, '#e5ecec')
+  g.addColorStop(1, '#fbfcfa')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, width, ground)
   // Height board: one line every 100 mm, labelled every 500 mm.
@@ -41,7 +41,7 @@ function drawWall(ctx: Ctx, width: number, ground: number, px: number, labelFrom
     const y = Math.round(ground - mm * px) + 0.5
     const major = mm % 500 === 0
     const labelled = major && mm > labelFromMm
-    ctx.strokeStyle = major ? '#b3bdb3' : '#d3d9d0'
+    ctx.strokeStyle = major ? '#bdcece' : '#dce4e4'
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(labelled ? 64 : 0, y)
@@ -124,7 +124,7 @@ function drawRoad(
       const half = ctx.measureText(label).width / 2 + 8
       const x = Math.min(Math.max((from + to) / 2, Math.max(from, 0) + half), Math.min(to, width) - half)
       if (Math.min(to, width) - Math.max(from, 0) < half * 1.1 && f.lengthM * pxM > half * 2) continue
-      ctx.fillStyle = '#eef0ea'
+      ctx.fillStyle = '#fbfcfa'
       ctx.fillText(label, f.lengthM * pxM > half * 2 ? x : (from + to) / 2, y + 15)
     }
   }
@@ -172,7 +172,7 @@ function drawPost(
 
 function drawGeometry(ctx: Ctx, rearX: number, frontX: number, y: number, setup: Setup) {
   ctx.strokeStyle = '#c9d2c9'
-  ctx.fillStyle = '#eef0ea'
+  ctx.fillStyle = '#fbfcfa'
   ctx.lineWidth = 1.25
   ctx.beginPath()
   ctx.moveTo(rearX, y)
@@ -187,7 +187,7 @@ function drawGeometry(ctx: Ctx, rearX: number, frontX: number, y: number, setup:
   ctx.translate(cg, y)
   ctx.beginPath()
   ctx.arc(0, 0, 8, 0, Math.PI * 2)
-  ctx.fillStyle = '#eef0ea'
+  ctx.fillStyle = '#fbfcfa'
   ctx.fill()
   ctx.fillStyle = '#121816'
   for (const start of [0, Math.PI]) {
@@ -203,11 +203,12 @@ function drawGeometry(ctx: Ctx, rearX: number, frontX: number, y: number, setup:
   const size = `${setup.baseMm.toLocaleString('en-AU')} mm`
   const long = `Wheelbase ${size}`
   const text = ctx.measureText(long).width + 40 < cg - rearX ? long : size
-  const x = rearX + (cg - rearX) / 2
   const half = ctx.measureText(text).width / 2 + 8
+  // A short wheelbase on a narrow canvas leaves too little room next to the CG marker.
+  const x = cg - rearX < 2 * half + 15 ? rearX - half - 7 : (rearX + cg) / 2
   ctx.fillStyle = '#212a27'
   ctx.fillRect(x - half, y - 9, half * 2, 18)
-  ctx.fillStyle = '#eef0ea'
+  ctx.fillStyle = '#fbfcfa'
   ctx.fillText(text, x, y)
   const split = `${setup.frontPct}% front`
   const splitHalf = ctx.measureText(split).width / 2 + 6
@@ -215,7 +216,7 @@ function drawGeometry(ctx: Ctx, rearX: number, frontX: number, y: number, setup:
   if (splitX + splitHalf < frontX - 6) {
     ctx.fillStyle = '#212a27'
     ctx.fillRect(splitX - splitHalf, y - 9, splitHalf * 2, 18)
-    ctx.fillStyle = '#eef0ea'
+    ctx.fillStyle = '#fbfcfa'
     ctx.fillText(split, splitX, y)
   }
 }
@@ -294,7 +295,8 @@ export default function BenchScene(props: Props) {
       const gutter = width > 620 ? 62 : 0
       const px = Math.min(
         (width - gutter - 24) / (body.lengthMm + 120),
-        (height - 94) / (body.heightMm + 330),
+        // Reserve the top of the board for the paint swatches on narrow screens.
+        (height - 94 - (width < 620 ? 48 : 20)) / (body.heightMm + 330),
       )
       const rearX =
         (width + gutter) / 2 + ((body.rearOverhangMm - body.frontOverhangMm - wheelbase) / 2) * px
