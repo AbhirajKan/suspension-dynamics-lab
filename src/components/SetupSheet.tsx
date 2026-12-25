@@ -3,12 +3,14 @@ import { Minus, Plus } from 'lucide-react'
 import { PRESETS } from '../physics/bumpStop'
 import { DAMPER_PROFILES, type DamperProfileId } from '../physics/damper'
 import { SIDES, type Side } from '../physics/analysis'
+import { staticModal } from '../physics/staticModal'
 import { G } from '../physics/units'
 import type { Setup } from '../state/setup'
 import type { Platform } from '../types'
 
 type Range = Platform['sliderBounds']['massKg']
-type Field = 'spring' | 'tyre' | 'zeta' | 'stopMm' | 'stiffness' | 'packerMm' | 'dropMm'
+type Field =
+  'spring' | 'tyre' | 'zeta' | 'stopMm' | 'stiffness' | 'packerMm' | 'dropMm' | 'springMR' | 'damperMR'
 
 function Control({
   label,
@@ -32,7 +34,7 @@ function Control({
   useEffect(() => setDraft(shown), [shown])
   const commit = (raw: number) => {
     if (!Number.isFinite(raw)) return setDraft(shown)
-    const next = Number(Math.min(range.max, Math.max(range.min, raw)).toFixed(4))
+    const next = Math.min(range.max, Math.max(range.min, Number(raw.toFixed(4))))
     setDraft(String(next))
     if (next !== value) onChange(next)
   }
@@ -54,9 +56,9 @@ function Control({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onFocus={(e) => e.target.select()}
-          onBlur={() => commit(Number(draft))}
+          onBlur={() => (draft === shown || !draft.trim() ? setDraft(shown) : commit(Number(draft)))}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') commit(Number(draft))
+            if (e.key === 'Enter') e.currentTarget.blur()
             if (e.key === 'Escape') setDraft(shown)
             if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
               e.preventDefault()
@@ -96,11 +98,17 @@ type Props = {
   platform: Platform
   setup: Setup
   reference: Setup | null
+  hold: boolean
+  onHold: (hold: boolean) => void
   onChange: (next: Setup) => void
 }
 
-export default function SetupSheet({ platform, setup: s, reference, onChange }: Props) {
+export default function SetupSheet({ platform, setup: s, reference, hold, onHold, onChange }: Props) {
+  const [kg, setKg] = useState(false)
   const b = platform.sliderBounds
+  const modal = staticModal(s)
+  const springBounds = (bounds: Range) =>
+    kg ? { min: bounds.min / G, max: bounds.max / G, step: 0.1 } : bounds
   const row = (field: Field, label: string, unit: string, front: Range, rear = front, digits = 0) => (
     <div className="row">
       <h3>
@@ -111,13 +119,32 @@ export default function SetupSheet({ platform, setup: s, reference, onChange }: 
           <Control
             side={side}
             label={`${side === 'front' ? 'Front' : 'Rear'} ${label.toLowerCase()}`}
-            value={s[side][field]}
-            range={side === 'front' ? front : rear}
+            value={s[side][field] / (field === 'spring' && kg ? G : 1)}
+            range={
+              field === 'zeta'
+                ? {
+                    ...b.zeta,
+                    min: Math.min(b.zeta.min, s[side].zeta),
+                    max: Math.max(b.zeta.max, s[side].zeta),
+                  }
+                : side === 'front'
+                  ? front
+                  : rear
+            }
             digits={digits}
-            was={reference ? reference[side][field] : null}
-            onChange={(n) => onChange({ ...s, [side]: { ...s[side], [field]: n } })}
+            was={reference ? reference[side][field] / (field === 'spring' && kg ? G : 1) : null}
+            onChange={(n) => {
+              const bounds = side === 'front' ? b.springRateFrontNmm : b.springRateRearNmm
+              const value =
+                field === 'spring' && kg ? Math.max(bounds.min, Math.min(bounds.max, n * G)) : n
+              onChange({ ...s, [side]: { ...s[side], [field]: value } })
+            }}
           />
-          {field === 'spring' && <small className="alt">{(s[side].spring / G).toFixed(1)} kgf/mm</small>}
+          {field === 'spring' && (
+            <small className="alt">
+              {kg ? s[side].spring.toFixed(1) + ' N/mm' : (s[side].spring / G).toFixed(2) + ' kgf/mm'}
+            </small>
+          )}
         </div>
       ))}
     </div>
@@ -153,22 +180,82 @@ export default function SetupSheet({ platform, setup: s, reference, onChange }: 
       </header>
       <details open>
         <summary>Springs and dampers</summary>
-        {row('spring', 'Spring rate', 'N/mm', b.springRateFrontNmm, b.springRateRearNmm)}
-        {row('zeta', 'Damping ratio', 'ζ', b.zeta, b.zeta, 2)}
-        <div className="row wide">
-          <h3>Damper valving</h3>
-          <select
-            aria-label="Damper valving"
-            value={s.valving}
-            onChange={(e) => onChange({ ...s, valving: e.target.value as DamperProfileId })}
-          >
-            {(Object.keys(DAMPER_PROFILES) as DamperProfileId[]).map((id) => (
-              <option key={id} value={id}>
-                {DAMPER_PROFILES[id].label}
-              </option>
-            ))}
-          </select>
+        <label className="check">
+          <input type="checkbox" checked={hold} onChange={(e) => onHold(e.target.checked)} />
+          <span>
+            Keep my dampers
+            <small>
+              {hold
+                ? 'Editing springs, mass, tyres or ratios holds shaft force at each speed. ζ adjusts.'
+                : 'Hold ζ instead. Changing spring rates now re-valves the dampers.'}
+            </small>
+          </span>
+        </label>
+        <div className="segments" role="group" aria-label="Spring units">
+          <button aria-pressed={!kg} onClick={() => setKg(false)}>
+            N/mm
+          </button>
+          <button aria-pressed={kg} onClick={() => setKg(true)}>
+            kgf/mm
+          </button>
         </div>
+        {row(
+          'spring',
+          'Spring rate',
+          kg ? 'kgf/mm' : 'N/mm',
+          springBounds(b.springRateFrontNmm),
+          springBounds(b.springRateRearNmm),
+          kg ? 2 : 1,
+        )}
+        {row('zeta', 'Damping ratio', 'ζ', b.zeta, b.zeta, 2)}
+        <div className="row">
+          <h3>
+            Shaft damping <small>nominal N·s/m</small>
+          </h3>
+          {SIDES.map((side) => (
+            <strong key={side}>{(modal[side].c / s[side].damperMR ** 2).toFixed(0)}</strong>
+          ))}
+          <h3>Damper valving</h3>
+          {SIDES.map((side) => (
+            <select
+              key={side}
+              aria-label={side + ' damper valving'}
+              value={s[side].profile ?? s.valving}
+              onChange={(e) =>
+                onChange({ ...s, [side]: { ...s[side], profile: e.target.value as DamperProfileId } })
+              }
+            >
+              {Object.values(DAMPER_PROFILES).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          ))}
+        </div>
+        {(['bumpScale', 'reboundScale'] as const).map((key) => (
+          <div key={key} className="row">
+            <h3>
+              {key === 'bumpScale' ? 'Bump' : 'Rebound'} <small>× preset force</small>
+            </h3>
+            {SIDES.map((side) => (
+              <Control
+                key={side}
+                side={side}
+                label={side + (key === 'bumpScale' ? ' bump factor' : ' rebound factor')}
+                range={{ min: 0.5, max: 1.5, step: 0.05 }}
+                digits={2}
+                value={s[side][key] ?? 1}
+                was={reference ? (reference[side][key] ?? 1) : null}
+                onChange={(n) => onChange({ ...s, [side]: { ...s[side], [key]: n } })}
+              />
+            ))}
+          </div>
+        ))}
+        <small>
+          Changing ζ or these factors alters the force curve. Use dyno data to relate factors to adjuster
+          clicks.
+        </small>
       </details>
       <details open>
         <summary>Bump stops and ride height</summary>
@@ -226,14 +313,30 @@ export default function SetupSheet({ platform, setup: s, reference, onChange }: 
           reference?.frontPct ?? null,
           (frontPct) => onChange({ ...s, frontPct }),
         )}
-        <div className="row fixed">
-          <h3>Motion ratios</h3>
-          {SIDES.map((side) => (
+      </details>
+      <details>
+        <summary>Motion ratios &amp; equations</summary>
+        <p>
+          Use component movement divided by wheel travel. On a concentric coilover enter the same
+          measured ratio for both.
+        </p>
+        {row('springMR', 'Spring ratio', 'mm/mm', { min: 0.5, max: 1.1, step: 0.01 }, undefined, 3)}
+        {row('damperMR', 'Damper ratio', 'mm/mm', { min: 0.5, max: 1.1, step: 0.01 }, undefined, 3)}
+        <p>Wheel rate = spring rate × spring ratio². Ride rate combines the wheel and tyre in series.</p>
+        {SIDES.map((side) => {
+          const c = modal[side]
+          return (
             <p key={side}>
-              Spring {s[side].springMR}, damper {s[side].damperMR}
+              <strong>{side === 'front' ? 'Front' : 'Rear'}</strong> · {s[side].spring.toFixed(1)} ×{' '}
+              {s[side].springMR}² = {(c.kw / 1000).toFixed(1)} N/mm. With tyre, √({c.kr.toFixed(0)} N/m ÷{' '}
+              {c.mass.toFixed(1)} kg) ÷ 2π = {c.hz.toFixed(2)} Hz.
             </p>
-          ))}
-        </div>
+          )
+        })}
+        <p>
+          Nominal ζ = wheel damping ÷ (2 × √(ride rate × sprung mass)). Shaft damping = wheel damping ÷
+          damper ratio².
+        </p>
       </details>
     </section>
   )

@@ -202,7 +202,7 @@ Road loops run the same road for 4 s before recording starts, so a lap ends in t
 A 24 s logarithmic sine sweep from **0.5 to 20 Hz** (covering both sprung body and unsprung wheel-hop modes): $f(t) = f_0 (f_1/f_0)^{t/T}$. Amplitude is constant up to 1.5 Hz, then falls with $1/f$ to hold peak post velocity constant. The first and last 0.5 s are faded. Heave moves both posts together; pitch moves them in opposition.
 
 ### 5.6 Analytical 4-DOF Frequency Response (`src/physics/frequency.ts`)
-Exact steady-state complex-impedance solution of the linearised 4-DOF half-car (with bump stops clear, low-speed mean damping, and $c_t = 150\text{ N}\cdot\text{s/m}$) across `0.4–20 Hz`, reporting sprung body gain, unsprung wheel-hub gain, and dimensionless contact-patch tyre load gain (`ΔFz / (Kt·zg)`). Unit tests verify agreement with the 4-DOF RK4 solver across both body (`0.8–3 Hz`) and wheel-hop (`13 Hz`) bands.
+Exact steady-state complex-impedance solution of the linearised 4-DOF half-car (with preloaded stops linearised at rest, clear or just-touching stops omitted, low-speed mean damping, and $c_t = 150\text{ N}\cdot\text{s/m}$) across `0.4–20 Hz`, reporting sprung body gain, unsprung wheel-hub gain, and dimensionless contact-patch tyre load gain (`ΔFz / (Kt·zg)`). Unit tests verify agreement with the 4-DOF RK4 solver across both body (`0.8–3 Hz`) and wheel-hop (`13 Hz`) bands.
 
 **Model boundaries:** Roll, anti-dive/anti-squat kinematics, frequency-dependent tyre carcass stiffness, and lateral grip are not modelled (similar to a physical vertical 4-post shaker rig). See [docs/PHYSICS_AUDIT.md](PHYSICS_AUDIT.md) for full coilover, shock-dyno, and shaker-rig reconciliation details.
 
@@ -221,3 +221,60 @@ Every release of `src/physics/staticModal.ts` MUST match these hand-verified val
 | **G87 M2 KW V3 Divorced** | `1725`, `52.5%`, `2747`, `48/46`, `53/140`, `0.96/0.64`, `280/290` | `404.81 / 363.69` | `48.84 / 57.34` | `41.59 / 47.88` | `1.613 / 1.826` | `1.132` | `81.3 / 62.2` | `136.8 km/h` |
 | **G87 M2 Öhlins R&T Divorced** | `1725`, `52.5%`, `2747`, `48/46`, `100/190`, `0.96/0.64`, `280/290` | `404.81 / 363.69` | `92.16 / 77.82` | `69.34 / 61.36` | `2.083 / 2.067` | `0.992` | `43.1 / 45.8` | `null` |
 | **G87 M2 MCS True Coilover** | `1725`, `52.5%`, `2747`, `48/46`, `140/123`, `0.96/0.76`, `280/290` | `404.81 / 363.69` | `129.02 / 71.04` | `88.32 / 57.06` | `2.351 / 1.994` | `0.848` | `30.8 / 50.2` | `null` |
+
+## 7. Static equilibrium and changes of setup
+
+A drop input sets the nominal spring-only position. With negative clearance, the
+stop carries part of the load. Solve for upward body displacement h at each
+axle by bisection between zero and the wheel overlap, using wheel units in SI:
+
+    Kw h = Fstop(−h)
+    Fdynamic(x) = Kw x + Fstop(x − h) − Fstop(−h) + Fdamper(dx/dt)
+
+Here Fstop includes the damper motion ratio and x is wheel compression from
+balanced ride height. This replaces the unbalanced stop term in §5.2. On flat
+ground both force increments and pitch moment must vanish. Static wheel
+clearance increases by h and net drop decreases by h. The linear frequencies
+and spring-only sag remain main-spring references. Extreme overlap can demand
+a tensile main spring, outside the model. Flag this case rather than relying
+on its results.
+
+Holding hardware fixes nominal shaft damping c_s = 2 ζ sqrt(Kr m) / MRd²
+and the entire force curve. Recover ζ after an edit by inverting this
+relation, without clipping derived values to the manual slider limits.
+Independent bump and rebound multipliers scale both slopes of the respective
+branch in §4.4. Use the mean of the adjusted low-speed slopes for small-signal
+frequency response. Nominal ζ and the effective stiffness diagnostic in §4.3
+remain reference quantities, not measured damping at a particular velocity.
+
+## 8. Independent quasi-static roll stiffness worksheet
+
+For a symmetric axle with track t (m), a small body roll φ (rad) about the
+longitudinal axis gives opposite wheel displacements ±tφ/2. The two spring
+forces each act through lever arm t/2. Consequently the axle spring stiffness
+is Kw t²/2 in N·m/rad, where Kw is one wheel rate in N/m. Multiply by π/180
+to obtain N·m/degree, then add **installed axle** anti-roll bar stiffness
+in N·m/degree. Front elastic share is Kfront/(Kfront + Krear).
+Use measured track and bar inputs. No further bar motion ratio is applied.
+
+Validation by virtual work: for Kw = 40,000 N/m and t = 1.5 m, the two
+springs store 2 × ½ × 40,000 × (0.75φ)² = 22,500φ² J. Thus K = 45,000
+N·m/rad or 785.398 N·m/degree. Equal axles give 50% front. Adding an equal
+bar to the front alone gives 2/3 front. Equal left/right heave gives no bar
+twist. Check these limits and square-law track dependence in the test suite.
+
+This worksheet assumes rigid tyres, constant motion ratios, clear stops and
+no compliance. It excludes geometric load transfer, camber gain, tyre
+behaviour, transient roll and lateral acceleration. It cannot predict grip,
+understeer or lap time. It does not enter the vertical solver or target scores.
+
+### 8.1 Measured camber sensitivity
+
+As an independent first-order kinematic estimate, enter measured static camber
+γ₀ (negative at the top inwards) and signed slope g in degrees per 10 mm of
+wheel bump relative to the body. Evaluate γ(x) = γ₀ + gx/10 at the simulated
+wheel travel extrema x in mm. For γ₀ = −1°, g = −0.2° per 10 mm, +20 mm
+gives −1.4° and −10 mm gives −0.8°. A zero slope preserves static camber.
+This is body-relative and only valid within the travel interval over which
+the slope was measured. There is no steering, toe, tyre force, road-relative
+camber or roll coupling. Leave values blank without measurements.

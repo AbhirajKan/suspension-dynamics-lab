@@ -39,13 +39,13 @@
           "brand": { "type": "string", "minLength": 1 },
           "kitName": { "type": "string", "minLength": 1 },
           "partNumber": { "type": ["string", "null"] },
-          "type": { "type": "string", "enum": ["coilover", "has", "spring-damper"] },
+          "type": { "type": "string", "enum": ["coilover", "has", "springs", "spring-damper"] },
           "rearLayoutId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
           "springRateFrontNmm": { "type": "number", "exclusiveMinimum": 0 },
           "springRateRearNmm": { "type": "number", "exclusiveMinimum": 0 },
           "springRateType": {
             "type": "string",
-            "enum": ["linear", "progressive-estimated", "custom-typical"]
+            "enum": ["linear", "published-nominal", "progressive-estimated", "custom-typical"]
           },
           "defaultZetaFront": { "type": "number", "minimum": 0.15, "maximum": 1.0 },
           "defaultZetaRear": { "type": "number", "minimum": 0.15, "maximum": 1.0 },
@@ -66,7 +66,8 @@
           "retainsEdc": { "type": "string", "enum": ["yes", "no", "na"] },
           "edcNotes": { "type": "string" },
           "reversible": { "type": "string", "enum": ["yes", "partial", "no"] },
-          "includesBumpStops": { "type": "boolean" },
+          "includesBumpStops": { "type": ["boolean", "null"] },
+          "sources": { "type": "array", "items": { "type": "string", "pattern": "^https://" } },
           "includesCamberTops": { "type": "boolean" },
           "priceAud": { "type": "number", "exclusiveMinimum": 0 },
           "recommendedModes": {

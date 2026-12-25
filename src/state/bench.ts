@@ -1,7 +1,7 @@
 import { bodyFor, modes, platforms, roads } from '../data'
 import { summarise, type RunSummary } from '../physics/analysis'
 import { PRESETS } from '../physics/bumpStop'
-import { evaluate, type Rating } from '../physics/modeEvaluator'
+import { baseline, evaluate, type Rating } from '../physics/modeEvaluator'
 import { SWEEP, sweepExcitation, type SweepMode } from '../physics/rig'
 import { run, simulate, type Frame } from '../physics/solver2dof'
 import { staticModal } from '../physics/staticModal'
@@ -51,6 +51,9 @@ const axleSchema = z
     spring: finite.positive(),
     tyre: finite.positive(),
     zeta: finite.positive(),
+    profile: z.enum(['oem-twin-tube', 'digressive-monotube', 'linear']).optional(),
+    bumpScale: finite.min(0.5).max(1.5).optional(),
+    reboundScale: finite.min(0.5).max(1.5).optional(),
     stopMm: finite.min(0),
     packerMm: finite.min(0),
     dropMm: finite.min(0),
@@ -87,13 +90,31 @@ const benchSchema = z.object({
   speedKmh: finite.positive(),
   amplitudeMm: finite.min(2).max(40),
   view: z.enum(['road', 'rig']),
+  goal: z.enum(['simple', 'compare', 'detail']).optional(),
+  hold: z.boolean().optional(),
   xray: z.boolean(),
   motion: z.union([z.literal(1), z.literal(3)]),
   paints: z.record(z.string(), z.string()),
 })
 export type Bench = z.infer<typeof benchSchema>
 
+export const conditionsSchema = benchSchema.pick({
+  modeId: true,
+  testId: true,
+  speedKmh: true,
+  amplitudeMm: true,
+})
+export type Conditions = z.infer<typeof conditionsSchema>
+export function paired(mode: Mode) {
+  return { modeId: mode.id, testId: mode.defaultRoadProfileId, speedKmh: mode.referenceSpeedKmh }
+}
+export function overridden(mode: Mode, test: Test, speed: number) {
+  return test.id !== mode.defaultRoadProfileId || speed !== mode.referenceSpeedKmh
+}
 const runSchema = z.object({
+  conditions: conditionsSchema.optional(),
+  override: z.boolean().optional(),
+  hold: z.boolean().optional(),
   id: z.string(),
   at: z.string(),
   name: z.string().max(80),
@@ -109,7 +130,9 @@ const runSchema = z.object({
     frontMinZeta: finite,
     rearMinZeta: finite,
     minLoad: finite,
-    cplvRms: finite.default(0),
+    cplvRms: finite.optional(),
+    frontCplv: finite.optional(),
+    rearCplv: finite.optional(),
     heaveRmsG: finite,
     pitchDeg: finite,
     met: finite,
@@ -136,6 +159,8 @@ export function resultOf(
     frontMinZeta: summary.front.minZeta,
     rearMinZeta: summary.rear.minZeta,
     minLoad: Math.min(summary.front.minLoad, summary.rear.minLoad),
+    frontCplv: summary.front.cplvRms,
+    rearCplv: summary.rear.cplvRms,
     cplvRms: Math.max(summary.front.cplvRms, summary.rear.cplvRms),
     heaveRmsG: summary.heaveRmsG,
     pitchDeg: summary.pitchRangeDeg,
@@ -200,3 +225,37 @@ export const loadRuns = (): Run[] =>
     return run.success ? [run.data] : []
   })
 export const saveRuns = (runs: Run[]) => write(RUNS_KEY, runs)
+
+/** Only run on explicit request. Check actual coupled response before changing stop geometry. */
+export function testedBaseline(
+  p: Platform,
+  s: Setup,
+  m: Mode,
+  test: Test,
+  speed: number,
+  amplitude: number,
+) {
+  const initial = baseline(p, s, m)
+  const score = (candidate: Setup) => {
+    const frames = runTest(candidate, test, speed, amplitude, m.targets.minSafeEffectiveZeta)
+    return evaluate(candidate, m, frames)
+  }
+  const ratings = score(initial)
+  const missed = ratings.filter((r) => r.status !== 'pass')
+  if (!missed.length || missed.some((r) => !r.id.endsWith('-min-zeta'))) return initial
+
+  // Sample successively shorter model stops on the affected axles. Do not assume
+  // the response is monotone or replace the baseline with an unverified fix.
+  const bounds = p.sliderBounds.bumpStopLengthMm
+  for (const fraction of [0.25, 0.5, 0.75, 1]) {
+    const candidate = { ...initial }
+    for (const side of ['front', 'rear'] as const) {
+      if (!missed.some((r) => r.id === side + '-min-zeta')) continue
+      const axle = initial[side]
+      const steps = Math.ceil(((axle.stopMm - bounds.min) * fraction) / bounds.step)
+      candidate[side] = { ...axle, stopMm: Math.max(bounds.min, axle.stopMm - steps * bounds.step) }
+    }
+    if (score(candidate).every((r) => r.status === 'pass')) return candidate
+  }
+  return initial
+}

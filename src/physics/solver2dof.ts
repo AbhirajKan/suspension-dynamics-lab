@@ -95,8 +95,14 @@ export function run(s: Setup, input: Excitation, seconds: number, floor = 0.16, 
     const wheel = zu - zBody
     const wheelVelocity = vu - vBody
     const stop = bump(axle, s.full, corner, wheel, floor)
-    const damp = damperForceWheel(wheelVelocity, corner.c, axle.damperMR, s.valving)
-    const bodyForce = corner.kw * wheel + stop.force + damp
+    const damp = damperForceWheel(
+      wheelVelocity,
+      corner.c,
+      axle.damperMR,
+      axle.profile ?? s.valving,
+      axle,
+    )
+    const bodyForce = corner.kw * wheel + stop.force - corner.stopLoad + damp
     const rawTyre = kt * (ground.height - zu) + TYRE_DAMPING * (ground.velocity - vu)
     const force = rawTyre < -staticLoad ? -staticLoad : rawTyre
     return {

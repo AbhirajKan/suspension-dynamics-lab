@@ -1,6 +1,7 @@
 import { SlidersHorizontal, Wrench } from 'lucide-react'
-import { modes } from '../data'
+import { limits } from '../physics/modeEvaluator'
 import type { Fix, Rating } from '../physics/modeEvaluator'
+import type { Setup } from '../state/setup'
 import type { Mode } from '../types'
 import Status from './Status'
 
@@ -42,35 +43,56 @@ type Props = {
   mode: Mode
   ratings: Rating[]
   fixes: Map<Rating['id'], Fix>
-  onMode: (mode: Mode) => void
+  setup: Setup
+  fitted: boolean
+  override: boolean
+  atBaseline: boolean
   onFix: (fix: Fix) => void
   onBaseline: () => void
 }
 
-export default function TargetSheet({ mode, ratings, fixes, onMode, onFix, onBaseline }: Props) {
+export default function TargetSheet({
+  mode,
+  ratings,
+  fixes,
+  setup,
+  fitted,
+  override,
+  atBaseline,
+  onFix,
+  onBaseline,
+}: Props) {
   const met = ratings.filter((r) => r.status === 'pass').length
-  const status = ratings.some((r) => r.status === 'warning')
-    ? 'warning'
-    : ratings.some((r) => r.status === 'caution')
-      ? 'caution'
-      : 'pass'
   return (
     <section className="panel targets" aria-labelledby="targets-title">
       <header>
-        <h2 id="targets-title">Targets</h2>
-        <Status status={status} text={`${met} of ${ratings.length} met`} />
+        <h2 id="targets-title">{mode.name} targets</h2>
+        <b>
+          {met} of {ratings.length} in range
+        </b>
       </header>
-      <div className="segments" role="group" aria-label="Driving mode">
-        {modes.map((m) => (
-          <button key={m.id} aria-pressed={mode.id === m.id} onClick={() => onMode(m)}>
-            {m.name}
-          </button>
+      {override && <strong>Using a custom test</strong>}
+      <p className="verdict">
+        {mode.shortSummary} These ranges guide tuning. They cannot certify safety or predict grip.
+      </p>
+      {fitted && <p>Results reflect the loaded setup. A baseline models different parts.</p>}
+      {atBaseline && (
+        <p>
+          <strong>Simulated baseline</strong> · stops {setup.front.stopMm} / {setup.rear.stopMm} mm,
+          nominal drop {setup.front.dropMm} / {setup.rear.dropMm} mm. Verify stroke and bottoming
+          clearance before choosing hardware.
+        </p>
+      )}
+      {atBaseline &&
+        limits(ratings).map((reason) => (
+          <p className="alert" key={reason}>
+            Baseline limit · {reason}
+          </p>
         ))}
-      </div>
-      <p className="verdict">{mode.feedbackCopy[`${status}Summary`]}</p>
       <ul>
         {ratings.map((rating) => {
-          const fix = fixes.get(rating.id)
+          const fix = fitted || atBaseline ? null : fixes.get(rating.id)
+          const first = fix && [...fixes.values()].find((f) => f.text === fix.text) === fix
           return (
             <li key={rating.id} title={`Target ${rating.target}. ${rating.reason}`}>
               <div className="line">
@@ -81,21 +103,23 @@ export default function TargetSheet({ mode, ratings, fixes, onMode, onFix, onBas
               {rating.status !== 'pass' && (
                 <div className="line">
                   <Status status={rating.status} />
-                  {fix && (
+                  {first && fix && (
                     <button className="fix" onClick={() => onFix(fix)}>
                       <Wrench aria-hidden="true" /> {fix.text}
                     </button>
                   )}
                 </div>
               )}
-              <span className="sr">
-                Target {rating.target}. {rating.reason}
-              </span>
+              <small>{rating.target}</small>
             </li>
           )
         })}
       </ul>
-      <button className="wide" onClick={onBaseline}>
+      <p className="note">
+        The simulated baseline changes springs, damping, stops, packers and height as needed. These are
+        hypothetical parts. Do not cut stops to match the model.
+      </p>
+      <button className="wide" disabled={atBaseline} onClick={onBaseline}>
         <SlidersHorizontal /> Load the {mode.name.toLowerCase()} baseline
       </button>
     </section>

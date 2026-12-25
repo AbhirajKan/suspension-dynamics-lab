@@ -1,4 +1,5 @@
 import type { Setup } from '../state/setup'
+import { bump } from './bumpStop'
 import { linearisedWheelRate } from './damper'
 import type { SweepMode } from './rig'
 import { TYRE_DAMPING } from './solver2dof'
@@ -33,7 +34,7 @@ const div = (a: Complex, b: Complex): Complex => {
 
 /**
  * Exact linearised 4-DOF half-car frequency response (sprung heave + pitch + front/rear unsprung
- * masses with tyre vertical damping) with the bump stops clear. Captures both sprung body modes
+ * masses with tyre damping and the stop tangent at equilibrium). Captures both sprung body modes
  * (1–2.5 Hz) and unsprung wheel-hop modes (10–15 Hz).
  */
 export function bodyGain(s: Setup, mode: SweepMode, hz: number): GainPoint {
@@ -48,8 +49,9 @@ export function bodyGain(s: Setup, mode: SweepMode, hz: number): GainPoint {
 
   const corner = (c: typeof front, axle: Setup['front']) => {
     const kt = nmmToNm(axle.tyre)
-    const cLin = linearisedWheelRate(c.c, s.valving)
-    const zs: Complex = [c.kw, w * cLin]
+    const cLin = linearisedWheelRate(c.c, axle.profile ?? s.valving, axle)
+    const stopRate = c.liftM > 0 ? bump(axle, s.full, c, 0).rate : 0
+    const zs: Complex = [c.kw + stopRate, w * cLin]
     const zt: Complex = [kt, w * TYRE_DAMPING]
     const denom = add(add(zs, zt), [-w2 * axle.unsprung, 0])
     const dg = div(mul(zs, zt), denom)
@@ -101,4 +103,17 @@ export function frequencyResponse(
   return Array.from({ length: count }, (_, i) =>
     bodyGain(s, mode, fromHz * (toHz / fromHz) ** (i / (count - 1))),
   )
+}
+
+export function distinctPeak(
+  points: GainPoint[],
+  low: number,
+  high: number,
+  read: (p: GainPoint) => number,
+) {
+  const band = points.filter((p) => p.hz >= low && p.hz <= high)
+  const i = band.reduce((best, p, j) => (read(p) > read(band[best]) ? j : best), 0)
+  if (i === 0 || i === band.length - 1) return null
+  const value = read(band[i])
+  return value > read(band[i - 1]) && value > read(band[i + 1]) ? band[i] : null
 }

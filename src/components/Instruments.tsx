@@ -6,7 +6,7 @@ import { useWidth } from '../lib/useWidth'
 import { LOW_SPEED_MMS, SIDES, staticLoadN, type RunSummary, type Side } from '../physics/analysis'
 import { bump } from '../physics/bumpStop'
 import { DAMPER_PROFILES, dynoCurve } from '../physics/damper'
-import { frequencyResponse, type GainPoint } from '../physics/frequency'
+import { distinctPeak, frequencyResponse, type GainPoint } from '../physics/frequency'
 import type { Response } from '../physics/impulse'
 import type { SweepMode } from '../physics/rig'
 import { staticModal } from '../physics/staticModal'
@@ -141,11 +141,7 @@ export function FrequencyPanel({ setup, reference }: { setup: Setup; reference: 
     [reference, mode],
   )
   const peakIn = (points: GainPoint[], side: Side, minHz: number, maxHz: number) =>
-    points
-      .filter((p) => p.hz >= minHz && p.hz <= maxHz)
-      .reduce((a, b) => (readChannel(b, channel, side) > readChannel(a, channel, side) ? b : a))
-  const peak = (points: GainPoint[], side: Side) =>
-    points.reduce((a, b) => (readChannel(b, channel, side) > readChannel(a, channel, side) ? b : a))
+    distinctPeak(points, minHz, maxHz, (p) => readChannel(p, channel, side))
   const series = useMemo<Series[]>(
     () =>
       [ref, live].flatMap((points, i) =>
@@ -162,8 +158,8 @@ export function FrequencyPanel({ setup, reference }: { setup: Setup; reference: 
     [live, ref, channel],
   )
   const top = Math.max(...series.flatMap((s) => s.points.map((p) => p[1])), 1.2)
-  const text = (p: GainPoint, side: Side) =>
-    `${readChannel(p, channel, side).toFixed(2)}× at ${p.hz.toFixed(2)} Hz`
+  const text = (p: GainPoint | null, side: Side) =>
+    !p ? 'No distinct peak' : `${readChannel(p, channel, side).toFixed(2)}× at ${p.hz.toFixed(2)} Hz`
   const title =
     channel === 'body'
       ? 'Body movement per unit of road movement'
@@ -175,8 +171,8 @@ export function FrequencyPanel({ setup, reference }: { setup: Setup; reference: 
     <div className="instrument">
       <div className="instrument-head">
         <p>
-          4-post shaker frequency response from 0.4 to 20 Hz, capturing both sprung body modes (1–2.5 Hz)
-          and unsprung wheel-hop modes (12–15 Hz).
+          Local maxima in the body (0.4–5 Hz) and wheel-hop (7–20 Hz) bands depend on the response
+          channel.
         </p>
         <Legend reference={reference?.name ?? null} />
       </div>
@@ -216,11 +212,15 @@ export function FrequencyPanel({ setup, reference }: { setup: Setup; reference: 
         y={{ min: 0, max: niceRange(0, top, 5)[1], label: yLabel, unit: '×', digits: 2 }}
         series={series}
         marks={channel === 'tyre' ? [] : [{ y: 1, label: 'Follows the road' }]}
-        dots={SIDES.map((side) => ({
-          x: peak(live, side).hz,
-          y: readChannel(peak(live, side), channel, side),
-          color: SIDE_COLOR[side],
-        }))}
+        dots={SIDES.flatMap((side) =>
+          [
+            [0.4, 5],
+            [7, 20],
+          ].flatMap(([a, b]) => {
+            const p = peakIn(live, side, a, b)
+            return p ? [{ x: p.hz, y: readChannel(p, channel, side), color: SIDE_COLOR[side] }] : []
+          }),
+        )}
         height={320}
       />
       <Facts
@@ -238,8 +238,8 @@ export function FrequencyPanel({ setup, reference }: { setup: Setup; reference: 
         ]}
       />
       <p className="note">
-        Linearised 4-DOF response with bump stops clear, using low-speed mean damping and 150 N·s/m tyre
-        hysteresis.
+        Linearised 4-DOF response around rest, including any preloaded stop stiffness, using low-speed
+        mean damping and 150 N·s/m tyre hysteresis.
       </p>
     </div>
   )
@@ -331,7 +331,8 @@ export function DamperPanel({
     ['lowBump', 'Low-speed bump'],
     ['highBump', 'High-speed bump'],
   ] as const
-  const profile = DAMPER_PROFILES[setup.valving]
+  const profiles = SIDES.map((side) => DAMPER_PROFILES[setup[side].profile ?? setup.valving])
+  const profile = profiles[0]
   const dynoSeries = useMemo<Series[]>(() => {
     const build = (s: Setup, ghost: boolean): Series[] => {
       const modal = staticModal(s)
@@ -340,9 +341,14 @@ export function DamperPanel({
         name: ghost ? `${NAMES[side]}, reference` : NAMES[side],
         color: SIDE_COLOR[side],
         ghost,
-        points: dynoCurve(modal[side].c, s[side].damperMR, s.valving, 500, 81).map(
-          (p) => [p.mms, p.forceN / 1000] as const,
-        ),
+        points: dynoCurve(
+          modal[side].c,
+          s[side].damperMR,
+          s[side].profile ?? s.valving,
+          500,
+          81,
+          s[side],
+        ).map((p) => [p.mms, p.forceN / 1000] as const),
       }))
     }
     return [...(reference ? build(reference.value, true) : []), ...build(setup, false)]
@@ -350,7 +356,7 @@ export function DamperPanel({
   const allForces = dynoSeries.flatMap((s) => s.points.map((p) => p[1]))
   const [minForce, maxForce] = niceRange(Math.min(...allForces, -1), Math.max(...allForces, 1), 5)
   const dynoMarks: Mark[] =
-    setup.valving === 'linear'
+    profile.id === 'linear' || profiles[1] !== profile
       ? []
       : [
           { x: -profile.kneeMms, label: `Reb knee −${profile.kneeMms}`, side: 'left' },
@@ -361,8 +367,8 @@ export function DamperPanel({
     <div className="instrument">
       <div className="instrument-head">
         <p>
-          Shock dyno force–velocity curve ({profile.label}) and where the dampers spend this run. Shaded
-          bands mark low speed (under {LOW_SPEED_MMS} mm/s).
+          Shock dyno force–velocity curve ({profiles.map((p) => p.label).join(' / ')}) and where the
+          dampers spend this run. Shaded bands mark low speed (under {LOW_SPEED_MMS} mm/s).
         </p>
         <Legend reference={reference?.name ?? null} />
       </div>
@@ -429,7 +435,9 @@ export function DamperPanel({
           </tbody>
         </table>
       </div>
-      <p className="note">{profile.summary}</p>
+      <p className="note">
+        Bump and rebound factors scale the full preset curve. ζ uses the nominal symmetric coefficient.
+      </p>
     </div>
   )
 }
@@ -451,7 +459,10 @@ export function TravelPanel({
       return (side: Side, mm: number) => {
         const stop = bump(s[side], s.full, modal[side], mm / 1000, 0)
         const load =
-          staticLoadN(modal[side], s[side].unsprung) + (modal[side].kw * mm) / 1000 + stop.force
+          staticLoadN(modal[side], s[side].unsprung) +
+          (modal[side].kw * mm) / 1000 +
+          stop.force -
+          modal[side].stopLoad
         return { load: load / 1000, zeta: stop.zeta, free: stop.freeMm }
       }
     }

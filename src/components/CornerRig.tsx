@@ -5,7 +5,6 @@ import type { Playback } from '../lib/playback'
 import { plain } from '../lib/scale'
 import { useCanvas, type Paint } from '../lib/useCanvas'
 import { staticLoadN, type AxleRun, type Side } from '../physics/analysis'
-import { freeShock } from '../physics/bumpStop'
 import { staticModal } from '../physics/staticModal'
 import type { Setup } from '../state/setup'
 
@@ -13,7 +12,7 @@ type Props = { side: Side; setup: Setup; playback: Playback; run: AxleRun; archi
 
 export default function CornerRig({ side, setup, playback, run, architecture }: Props) {
   const axle = setup[side]
-  const freeMm = freeShock(axle, setup.full) * 1000
+  const freeMm = staticModal(setup)[side].freeMm * axle.damperMR
   const divorced = axle.springMR !== axle.damperMR
   const peakMm = run.maxBumpMm * axle.damperMR
   const load = useMemo(

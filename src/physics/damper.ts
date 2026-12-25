@@ -1,3 +1,5 @@
+import type { Axle } from '../state/setup'
+
 export type DamperProfileId = 'oem-twin-tube' | 'digressive-monotube' | 'linear'
 
 export type DamperProfile = {
@@ -20,7 +22,8 @@ export const DAMPER_PROFILES: Record<DamperProfileId, DamperProfile> = {
   'oem-twin-tube': {
     id: 'oem-twin-tube',
     label: 'OEM twin-tube (2.1:1)',
-    summary: 'Asymmetric street valving (~2.1:1 rebound:bump) with progressive high-speed blow-off above 60 mm/s.',
+    summary:
+      'Asymmetric street valving (~2.1:1 rebound:bump) with progressive high-speed blow-off above 60 mm/s.',
     bumpLow: 0.65,
     bumpHigh: 0.4,
     rebLow: 1.35,
@@ -54,7 +57,13 @@ export const DAMPER_PROFILES: Record<DamperProfileId, DamperProfile> = {
  * Damper shaft force (N) for a given shaft velocity (m/s, positive = bump compression,
  * negative = rebound extension) and nominal symmetric shaft rate cShaft (N*s/m).
  */
-export function damperForceShaft(vShaftMs: number, cShaft: number, id: DamperProfileId): number {
+export function damperForceShaft(
+  vShaftMs: number,
+  cShaft: number,
+  id: DamperProfileId,
+  axle?: Axle,
+): number {
+  cShaft *= (vShaftMs >= 0 ? axle?.bumpScale : axle?.reboundScale) ?? 1
   const p = DAMPER_PROFILES[id]
   if (id === 'linear') return cShaft * vShaftMs
   const knee = p.kneeMms / 1000
@@ -78,16 +87,17 @@ export function damperForceWheel(
   cWheel: number,
   damperMR: number,
   id: DamperProfileId,
+  axle?: Axle,
 ): number {
   const vShaft = vWheelMs * damperMR
   const cShaft = cWheel / (damperMR * damperMR)
-  return damperForceShaft(vShaft, cShaft, id) * damperMR
+  return damperForceShaft(vShaft, cShaft, id, axle) * damperMR
 }
 
 /** Low-speed mean damping rate at the wheel (N*s/m) for linearised frequency-domain estimates. */
-export function linearisedWheelRate(cWheel: number, id: DamperProfileId): number {
+export function linearisedWheelRate(cWheel: number, id: DamperProfileId, axle?: Axle): number {
   const p = DAMPER_PROFILES[id]
-  return cWheel * ((p.bumpLow + p.rebLow) / 2)
+  return cWheel * ((p.bumpLow * (axle?.bumpScale ?? 1) + p.rebLow * (axle?.reboundScale ?? 1)) / 2)
 }
 
 export type DynoPoint = { mms: number; forceN: number }
@@ -101,10 +111,11 @@ export function dynoCurve(
   id: DamperProfileId,
   maxMms = 500,
   steps = 81,
+  axle?: Axle,
 ): DynoPoint[] {
   const cShaft = cWheel / (damperMR * damperMR)
   return Array.from({ length: steps }, (_, i) => {
-    const mms = -maxMms + ((2 * maxMms) * i) / (steps - 1)
-    return { mms, forceN: damperForceShaft(mms / 1000, cShaft, id) }
+    const mms = -maxMms + (2 * maxMms * i) / (steps - 1)
+    return { mms, forceN: damperForceShaft(mms / 1000, cShaft, id, axle) }
   })
 }

@@ -21,13 +21,24 @@ const quote = (value: string | number) =>
 
 function toCsv(runs: Run[]): string {
   const head =
-    'run,time,car,test,mode,targets_met,valving,front_spring_nmm,rear_spring_nmm,front_zeta,rear_zeta,front_drop_mm,rear_drop_mm,front_hz,rear_hz,front_free_mm,rear_free_mm,front_min_zeta,rear_min_zeta,cplv_rms_pct,lowest_tyre_load_pct,heave_rms_g,pitch_range_deg'
+    'run,time,car,test,mode,targets_met,front_valving,rear_valving,front_bump_scale,front_rebound_scale,rear_bump_scale,rear_rebound_scale,front_spring_nmm,rear_spring_nmm,front_zeta,rear_zeta,front_drop_mm,rear_drop_mm,front_hz,rear_hz,front_free_mm,rear_free_mm,front_min_zeta,rear_min_zeta,cplv_rms_pct,front_cplv_pct,rear_cplv_pct,lowest_tyre_load_pct,heave_rms_g,pitch_range_deg'
   const rows = runs.map((r) => {
     const { setup: s, result: x } = r
-    const text = [r.name, r.at, r.platformId, r.test, r.mode, `${x.met} of ${x.of}`, s.valving].map(
-      quote,
-    )
+    const text = [
+      r.name,
+      r.at,
+      r.platformId,
+      r.test + (r.override ? ' (override)' : ''),
+      r.mode,
+      `${x.met} of ${x.of}`,
+      s.front.profile ?? s.valving,
+      s.rear.profile ?? s.valving,
+    ].map(quote)
     const numbers = [
+      s.front.bumpScale ?? 1,
+      s.front.reboundScale ?? 1,
+      s.rear.bumpScale ?? 1,
+      s.rear.reboundScale ?? 1,
       s.front.spring,
       s.rear.spring,
       s.front.zeta,
@@ -40,11 +51,11 @@ function toCsv(runs: Run[]): string {
       x.rearFreeMm,
       x.frontMinZeta,
       x.rearMinZeta,
-      x.cplvRms * 100,
+      ...[x.cplvRms, x.frontCplv, x.rearCplv].map((v) => (v === undefined ? null : v * 100)),
       x.minLoad * 100,
       x.heaveRmsG,
       x.pitchDeg,
-    ].map((n) => Number(n.toFixed(4)))
+    ].map((n) => (n === null ? '' : Number(n.toFixed(4))))
     return [...text, ...numbers].join(',')
   })
   return [head, ...rows].join('\n')
@@ -83,6 +94,7 @@ export default function RunLog({ runs, onLoad, onReference, onRename, onDelete }
                 <th scope="col">Frequency</th>
                 <th scope="col">Free travel</th>
                 <th scope="col">Lowest ζ</th>
+                <th scope="col">Tyre load variation</th>
                 <th scope="col">Lowest tyre load</th>
                 <th scope="col">Body RMS</th>
                 <th scope="col">Targets</th>
@@ -106,7 +118,14 @@ export default function RunLog({ runs, onLoad, onReference, onRename, onDelete }
                       {when.format(new Date(r.at))}
                     </small>
                   </th>
-                  <td>{r.test}</td>
+                  <td>
+                    {r.test}
+                    <small>
+                      {r.mode}
+                      {r.override && ' · Override'}
+                      {!r.conditions && ' · Setup only'}
+                    </small>
+                  </td>
                   <td>
                     {Number(r.setup.front.spring.toFixed(1))} / {Number(r.setup.rear.spring.toFixed(1))}{' '}
                     <small>N/mm</small>
@@ -122,6 +141,13 @@ export default function RunLog({ runs, onLoad, onReference, onRename, onDelete }
                   </td>
                   <td>
                     {r.result.frontMinZeta.toFixed(2)} / {r.result.rearMinZeta.toFixed(2)}
+                  </td>
+                  <td>
+                    {r.result.frontCplv !== undefined && r.result.rearCplv !== undefined
+                      ? `${(100 * r.result.frontCplv).toFixed(1)} / ${(100 * r.result.rearCplv).toFixed(1)}%`
+                      : r.result.cplvRms === undefined
+                        ? '—'
+                        : `Max ${(100 * r.result.cplvRms).toFixed(1)}%`}
                   </td>
                   <td>{(r.result.minLoad * 100).toFixed(0)}%</td>
                   <td>{r.result.heaveRmsG.toFixed(3)} g</td>

@@ -1,6 +1,6 @@
 # Suspension Dynamics Lab
 
-**Suspension Dynamics Lab** is a generalised, physics-based suspension configurator and 2-DOF (pitch-and-heave) vehicle dynamics simulator for car enthusiasts and track-day drivers.
+**Suspension Dynamics Lab** is a generalised, physics-based suspension configurator and 4-DOF (heave, pitch and two unsprung masses) vehicle dynamics simulator for car enthusiasts and track-day drivers.
 
 Instead of hard-coding one car's geometry into a calculator, the app separates **vehicle platform data**, **aftermarket kit catalogues**, **driving-mode targets**, **road profiles**, and the **vehicle dynamics physics engine**. That makes it straightforward to compare setups across different cars and add new chassis via data files later.
 
@@ -10,11 +10,15 @@ Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev`, then open the local 
 
 ## Using the bench
 
+On first visit choose a car and **Looks and feel**, **Road and track**, or **Tune in detail**. You can change views without resetting the setup. [UX audit follow-up](docs/UX_IMPLEMENTATION.md) maps the changes, sources, known limitations and next validation steps.
+
 - **Bench:** Pick a car, change the setup sheet, and watch both corners, the car and the data log respond. Each car keeps its own setup. Space plays and pauses, and dragging across the data log scrubs the car.
-- **Tests:** Three road loops, plus heave and pitch sweeps from 0.5 to 10 Hz on a two-post rig. The rig view also works with the roads.
+- **Tests:** Three road loops, plus heave and pitch sweeps from 0.5 to 20 Hz on a two-post rig. The rig view also works with the roads.
 - **Compare with:** Every instrument shows a reference setup behind the live one. It starts as OEM. Pin the current setup, or choose a kit or a logged run.
-- **Targets:** Pick a driving mode to mark the setup against it. Each miss offers one change that would fix it. Changing mode never changes the setup; **Load the baseline** does.
-- **Kits:** Every catalogue kit is run on the current test and marked against the current targets. A kit is fitted to stock parts and keeps your mass, weight split and tyre changes.
+- **Targets:** A mode selects a road and speed, leaving the suspension intact. Manual test changes are flagged. **Load the baseline** tries a simulated parts and damping change. Target ranges cannot establish safety or grip.
+- **Kits:** Shortlist up to three kits for paired road and track results against stock. Each kit also runs on the current bench test. A kit is fitted to stock parts and keeps your mass, weight split and tyre changes.
+- **Spring sweep:** Try both axles or one at a time at ±1 kgf/mm. Shaft damping stays fixed by default. Use the setup sheet to change valving, ratios or the damping policy.
+- **Share or import:** Copy a setup link or save JSON. A recipient can inspect the test conditions before loading the setup.
 - **Run log:** Keeps up to 100 named runs with their results. Load, compare or export them as CSV.
 
 The current setup and the run log are saved in the browser's local storage only. Movement is drawn at three times scale unless **True movement** is selected; the strut cutaways are always at true scale. Results describe the half-car model in [docs/PHYSICS_SPEC.md](docs/PHYSICS_SPEC.md) and are estimates.
@@ -42,10 +46,10 @@ The current setup and the run log are saved in the browser's local storage only.
 
 - **Published Vehicle Dynamics Calculations:** Wheel rate, series tyre-compensated ride rate, undamped ride frequency (Hz), Maurice Olley flat-ride pitch-sync speed (km/h), and static sag (mm), grounded in Milliken & Milliken, Gillespie, and OptimumG methodology.
 - **Setup Sheet:** Typed values, steppers and sliders for spring rates (`N/mm` and `kgf/mm`), rear spring layout (divorced vs. true coilover), damping ratio (`zeta`), tyre vertical rate, vehicle mass/weight split, bump-stop length, hyperelastic MCU stiffness, lowering drop, and packer thickness.
-- **2-DOF Pitch-and-Heave Simulation:** Each car drawn to scale from its published dimensions, on the road or a two-post rig, with an X-ray view, live strut cutaways, bump-stop contact lamps and effective damping-ratio collapse.
+- **4-DOF Half-Car Simulation:** Each car drawn to scale from its published dimensions, on the road or a two-post rig, with an X-ray view, live strut cutaways, bump-stop contact lamps and effective damping-ratio collapse.
 - **Instruments:** Data log, wheel travel and corner load, damper velocity histograms, and body frequency response.
 - **Impulse Bump Phase-Convergence Chart:** OptimumG-style 2.0-second response chart comparing front vs. rear heave convergence.
-- **Kit Bench:** Filterable, sortable coilover and HAS (Height-Adjustable Spring) catalogue per platform — tracking EDC retention, reversibility, included bump stops, and AUD pricing — with each kit's simulated result.
+- **Kit Bench:** Filterable, sortable lowering spring, spring/damper, coilover and HAS (Height-Adjustable Spring) catalogue per platform — tracking EDC retention, reversibility, included bump stops, and AUD pricing — with each kit's simulated result.
 - **Metric Units Throughout:** `kg`, `mm`, `N/mm`, `kgf/mm`, `Hz`, and `km/h`.
 
 ---

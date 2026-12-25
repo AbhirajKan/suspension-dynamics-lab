@@ -42,7 +42,7 @@ export function freeShock(a: Axle, full: boolean): number {
 
 export function bump(a: Axle, full: boolean, c: Corner, wheelM: number, floor = 0.16): Stop {
   const mr = a.damperMR
-  const freeM = freeShock(a, full)
+  const freeM = freeShock(a, full) + c.liftM * mr
   const freeWheelM = freeM / mr
   const shockM = wheelM * mr
   const xBsM = Math.max(0, shockM - freeM)

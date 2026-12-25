@@ -231,7 +231,9 @@ describe('bench state', () => {
     const fitted = fitKit(platform, tuned, kit)
     expect(fitted.massKg).toBe(1650)
     expect(fitted.front.tyre).toBe(300)
-    expect(fitted.front).toEqual({ ...fitKit(platform, stock, kit).front, tyre: 300 })
+    const original = fitKit(platform, stock, kit)
+    expect(fitted.front).toEqual({ ...original.front, tyre: 300, zeta: fitted.front.zeta })
+    expect(staticModal(fitted).front.c).toBeCloseTo(staticModal(original).front.c, 8)
   })
 
   it('names kits without repeating the brand', () => {
