@@ -72,7 +72,7 @@ All user-facing inputs, outputs, and charts use **metric units** (`kg`, `mm`, `N
 
 ## Phase 2: Interactive Sim & Bump-Stop/Packer Modelling
 
-**Goal:** Bring the static numbers to life with non-linear bump-stop/packer behaviour, an animated 2-DOF pitch-and-heave car visual over real road profiles, and an OptimumG-style impulse response chart.
+**Goal:** Bring the static numbers to life with non-linear bump-stop and packer behaviour, an animated 4-DOF half-car model over synthetic road profiles, and an OptimumG-style impulse response chart.
 
 ### Epic 2.1: Bump-Stop, MCU Stiffness & Packer Modelling
 
@@ -96,13 +96,13 @@ All user-facing inputs, outputs, and charts use **metric units** (`kg`, `mm`, `N
 
 ---
 
-### Epic 2.2: 2-DOF Road Simulation & Phase-Convergence Visualisation
+### Epic 2.2: 4-DOF Road Simulation & Phase-Convergence Visualisation
 
-#### US-2.2.1 — Real-Time Animated 2-DOF Pitch-and-Heave Visual Over Road Profiles
+#### US-2.2.1 — Real-Time Animated Pitch-and-Heave Visual Over Road Profiles
 > **As a** driver, **I want to** watch a real-time animated side-profile car pitch and heave over selectable road profiles at a chosen road speed (`km/h`) **so that** I can intuitively feel how spring rates, damping, and bump stops behave on real roads.
 
 **Acceptance Criteria:**
-- A 2-DOF time-domain solver simulates coupled front/rear heave and chassis pitch over selectable road profiles stored in `data/road-profiles/` (e.g., Great Ocean Road 80 km/h undulations, smooth circuit kerbs, tarmac rally crest/compression dip).
+- A 4-DOF time-domain solver simulates body heave, pitch and front and rear wheel motion over selectable road profiles stored in `data/road-profiles/` (e.g., an undulating road at 80 km/h, smooth circuit kerbs, tarmac rally crest/compression dip).
 - Users can play/pause the animation, select the road profile, and adjust road speed (`km/h`).
 - The visual reflects real-time front/rear compression, pitch angle, live bump-stop contact highlighting, and effective `zeta` kick warnings when triggered.
 
